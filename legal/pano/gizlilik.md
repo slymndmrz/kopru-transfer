@@ -17,7 +17,7 @@ Belge görüntüsü, yolcu adresi, tutar ve mesafe toplanmaz.
 
 ## Uygulamanın istediği izinler
 
-- **Konum:** uygulama açılırken bir kez istenen telefon izniyle alınır: ilan yakınlığı, ilana konum eklenmesi ve acil durum bildirimi için. Konum yalnızca uygulama açıkken alınır, çevrimdışıyken sunucuya gönderilmez; ilan yakınlığı için bellekte kısa süreli tutulur, konum geçmişi tutulmaz, diğer kullanıcılara koordinat gösterilmez.
+- **Konum:** uygulama açılırken bir kez istenen telefon izniyle alınır: durak sırası (durak alanında mısınız), ilan yakınlığı, ilana konum eklenmesi ve acil durum bildirimi için. Konum yalnızca uygulama açıkken alınır, çevrimdışıyken sunucuya gönderilmez; ilan yakınlığı için bellekte kısa süreli tutulur, konum geçmişi tutulmaz, diğer kullanıcılara koordinat gösterilmez.
 - **Mikrofon (isteğe bağlı):** yalnızca odalarda “Basılı tut ve konuş” düğmesine bastığınız sürece kullanılır.
 - **Bildirim (isteğe bağlı):** yeni ilan bildirimleri için.
 

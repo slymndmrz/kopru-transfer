@@ -99,7 +99,7 @@ function cmCall() { var id = S.nav.slice(4); return (takenCalls().concat(S.pn.mi
 function msgBtns(id, noBtn) { var L = (S.cfg && S.cfg.msgs) || []; return (noBtn ? '' : '<div class="chips wrap">' + L.map(function (t) { return '<button class="xs" data-a="pmsg" data-v="' + id + '|' + esc(t) + '">' + esc(t) + '</button>'; }).join('') + '</div>') + (S.pnMsg ? '<p class="note">' + esc(S.pnMsg) + '</p>' : ''); }
 function brandP() { return '<span class="brandp">' + logo(26) + '<b>Taksi Transfer</b></span>'; }
 function pHead() { var m = S.me; return '<div class="hd"><button class="who" data-a="nav" data-v="profil" aria-label="Profil"><span class="lg">' + logo(34) + '</span><span>' + esc(m.name) + '<small>' + esc(m.plaka || 'Üye') + '</small>' + (m.durak ? '<small>' + esc(m.durak) + '</small>' : '') + '</span></button>' + sosBtn() + '</div>'; }
-function tabs(on) { var un = S.rooms.some(function (r) { return r.n > 0 && r.last > (S.rseen[r.id] || 0); }); return '<div class="tabs"><button data-a="nav" data-v="home" class="' + (on === 'pano' ? 'on' : '') + '">Devir</button><button data-a="nav" data-v="odalar" class="' + (on === 'odalar' ? 'on' : '') + '">Odalar' + (un ? '<span class="dot"></span>' : '') + '</button></div>'; }
+function tabs(on) { var un = S.rooms.some(function (r) { return r.n > 0 && r.last > (S.rseen[r.id] || 0); }); return '<div class="tabs"><button data-a="nav" data-v="home" class="' + (on === 'pano' ? 'on' : '') + '">Devir</button><button data-a="nav" data-v="durak" class="' + (on === 'durak' ? 'on' : '') + '">Durak' + (dkHead() ? '<span class="dot"></span>' : '') + '</button><button data-a="nav" data-v="odalar" class="' + (on === 'odalar' ? 'on' : '') + '">Odalar' + (un ? '<span class="dot"></span>' : '') + '</button></div>'; }
 function seen(id) { S.rseen[id] = Date.now(); try { localStorage.setItem('rseen', JSON.stringify(S.rseen)); } catch (e) { } }
 function who(m) { return esc(m.name) + ' · ' + esc([m.plaka, m.durak].filter(Boolean).join(' · ') || 'üye'); }
 function roomHtml() { var L = S.rm.msgs; return L.length ? L.map(function (m) { var me = S.me && m.uid === S.me.id; return '<div class="bub ' + (me ? 'me' : '') + '" data-mid="' + m.id + '"><b>' + who(m) + '</b>' + (m.voice ? vBub(m.voice) : esc(m.text)) + '<small>' + fmtD(m.ts) + '</small>' + (me ? '' : '<button class="rp" data-a="rrep" data-v="' + m.id + '">Bildir</button>') + '</div>'; }).join('') : '<p>Henüz mesaj yok. İlk mesajı siz yazın.</p>'; }
@@ -276,7 +276,7 @@ function screen() {
   if (!S.izin && !P) return 'izin';
   if (m.status !== 'approved') return m.status === 'pending' && !(m.lic && m.card) && !P ? 'belge' : 'bekle';
   if (S.nav === 'sos') return 'sos';
-  if (P) { if (S.nav.indexOf('msg:') === 0 && cmCall()) return 'cmsg'; if (S.nav === 'odalar') return 'rooms'; if (S.nav.indexOf('oda:') === 0) return 'room'; if (S.pn.mine) return 'pmine'; if (takenCalls().length) return 'taken'; if (!S.me.avail && ['destek', 'profil', 'sikayet'].indexOf(S.nav) < 0) return 'offline'; if (openCalls().length) return 'incoming'; return ['destek', 'profil', 'sikayet'].indexOf(S.nav) > -1 ? S.nav : 'pano'; }
+  if (P) { if (S.dk && S.dk.verify) return 'dkverify'; if (S.nav.indexOf('durak') === 0) { if (!S.dk) return 'dkload'; if (!S.dk.member) return S.nav === 'durak:kur' ? 'dkfound' : 'dkjoin'; return S.nav === 'durak:bilgi' ? 'dkinfo' : 'durak'; } if (S.nav.indexOf('msg:') === 0 && cmCall()) return 'cmsg'; if (S.nav === 'odalar') return 'rooms'; if (S.nav.indexOf('oda:') === 0) return 'room'; if (S.pn.mine) return 'pmine'; if (takenCalls().length) return 'taken'; if (!S.me.avail && ['destek', 'profil', 'sikayet'].indexOf(S.nav) < 0) return 'offline'; if (openCalls().length) return 'incoming'; return ['destek', 'profil', 'sikayet'].indexOf(S.nav) > -1 ? S.nav : 'pano'; }
   var t = S.tr;
   if (t) {
     if (t.role === 'A') return { searching: 'search', nomatch: 'nomatch', matched: 'match' }[t.status] || 'done';
@@ -293,17 +293,19 @@ function mapFor(s) {
   if (s === 'match' || s === 'toA') return base('<path d="' + P + '" fill="none" stroke="#173653" stroke-width="3" stroke-dasharray="2 6" stroke-linecap="round"/>' + pin(80, 250, 0) + tx(P, 9, '1'));
   if (s === 'ride') return base(pin(330, 300, 0) + tx('M70 262L100 176L260 235L330 300', 10, 'indefinite'));
   // ana akışta harita tam ekran, alt kısmı kutunun altında kalır: köprüyü yukarı al
-  if (s === 'pano' || s === 'offline') return mainMap();
+  if (s === 'pano' || s === 'offline' || s === 'dkjoin' || s === 'dkfound' || s === 'dkload') return mainMap();
+  if (s === 'durak') return dkMap();
+  if (s === 'dkinfo' || s === 'dkverify') return '';
   return base(pin(80, 250, 0));
 }
 function sosBtn() { return '<button class="sosb" data-a="sos" aria-label="Acil durum">ACİL</button>'; }
 function topbar(s) {
-  if (s === 'pano' || s === 'offline' || s === 'pmine' || s === 'incoming' || s === 'taken') { var mm = S.me; return '<div class="top"><button class="cardc" data-a="nav" data-v="profil" aria-label="Profil"><span class="lg">' + logo(34) + '</span><span><span>' + esc(mm.name) + '</span><small>' + esc(mm.plaka || 'Üye') + '</small>' + (mm.durak ? '<small>' + esc(mm.durak) + '</small>' : '') + '</span></button>' + sosBtn() + '</div>'; }
+  if (s === 'pano' || s === 'offline' || s === 'dkjoin' || s === 'dkfound' || s === 'dkload' || s === 'pmine' || s === 'incoming' || s === 'taken') { var mm = S.me; return '<div class="top"><button class="cardc" data-a="nav" data-v="profil" aria-label="Profil"><span class="lg">' + logo(34) + '</span><span><span>' + esc(mm.name) + '</span><small>' + esc(mm.plaka || 'Üye') + '</small>' + (mm.durak ? '<small>' + esc(mm.durak) + '</small>' : '') + '</span></button>' + sosBtn() + '</div>'; }
   if (s !== 'home') return '';
   var m = S.me, tk = m.role === 'T';
   return '<div class="top"><button class="cardc" data-a="nav" data-v="profil" aria-label="Profil"><span class="lg">' + logo(34) + '</span><span><span>' + esc(m.name) + '</span><small>' + (tk ? esc(m.plaka) + ' · ' + esc(m.durak || 'Durak yok') : 'Katip · ' + esc(m.durak || '')) + '</small></span></button>' + (tk ? '<div class="cardc" style="padding:6px 8px 6px 14px">' + (m.avail ? 'Müsait' : 'Dolu') + '<button class="tog ' + (m.avail ? 'on' : '') + '" data-a="avail" aria-label="Müsait durumu"><i></i></button></div>' : '') + sosBtn() + '</div>';
 }
-function key() { var t = S.tr; return screen() + '|' + (t ? t.id + t.status + t.rated + (t.other ? t.other.name : '') + (t.lo || '') : '') + '|' + (S.call ? S.call.id : '') + '|' + (S.me ? S.me.status + S.me.avail + (S.me.lic ? 1 : 0) + (S.me.card ? 1 : 0) : '') + '|' + S.online + (S.view ? S.view.title : '') + S.sosSent + S.otpAt + S.ack + S.terms + S.mk + S.izin + S.geo + S.sup.length + S.supUnread + S.err + S.warn + S.upl + S.dir + S.semt + S.inf + S.consent + S.rsn + S.auth + S.durak + (t ? t.nCalls : '') + (S.pn ? S.pn.list.map(function (i) { return i.id; }).join(',') + (S.pn.mine ? S.pn.mine.id : '') : '') + S.pnPin + S.pnInf + (S.rooms ? S.rooms.length : '') + (S.pnMsg || '') + (S.pn.mine ? S.pn.mine.status : '') + (S.pn.mine ? (S.pn.mine.ilgi || []).length : '') + S.pn.list.map(function (i) { return i.ilgilendi ? 1 : 0; }).join('');
+function key() { var t = S.tr; return screen() + '|' + (t ? t.id + t.status + t.rated + (t.other ? t.other.name : '') + (t.lo || '') : '') + '|' + (S.call ? S.call.id : '') + '|' + (S.me ? S.me.status + S.me.avail + (S.me.lic ? 1 : 0) + (S.me.card ? 1 : 0) : '') + '|' + S.online + (S.view ? S.view.title : '') + S.sosSent + S.otpAt + S.ack + S.terms + S.mk + S.izin + S.geo + S.sup.length + S.supUnread + S.err + S.warn + S.upl + S.dir + S.semt + S.inf + S.consent + S.rsn + S.auth + S.durak + (t ? t.nCalls : '') + (S.pn ? S.pn.list.map(function (i) { return i.id; }).join(',') + (S.pn.mine ? S.pn.mine.id : '') : '') + S.pnPin + S.pnInf + (S.rooms ? S.rooms.length : '') + (S.pnMsg || '') + (S.pn.mine ? S.pn.mine.status : '') + (S.pn.mine ? (S.pn.mine.ilgi || []).length : '') + S.pn.list.map(function (i) { return i.ilgilendi ? 1 : 0; }).join('') + '|' + S.dkSig + S.dkVard + S.dkRad + S.dkObjAsk + S.dkQuitAsk;
 }
 function draw(force) {
   var k = key(); var ae = document.activeElement;
@@ -313,7 +315,7 @@ function draw(force) {
   var s = screen(); melody(s === 'search' ? 'ring' : (s === 'call' || s === 'incoming') ? 'call' : null); var sc = $a.querySelector('.sheet'), st = sc ? sc.scrollTop : 0;
   var same = $a.dataset.s === s;
   $a.dataset.s = s;
-  $a.innerHTML = (S.online ? '' : '<div class="bnr">Bağlantı yok, yeniden bağlanılıyor…</div>') + '<div class="map' + (MINI[s] ? ' mini' : '') + (s === 'login' ? ' tall' : '') + '">' + mapFor(s) + topbar(s) + (s !== 'home' && S.me && S.me.status === 'approved' && !S.me.needConsent && S.izin && s !== 'sos' ? sosBtn() : '') + '</div><div class="sheet">' + SC[s]() + '</div>';
+  $a.innerHTML = (S.online ? '' : '<div class="bnr">Bağlantı yok, yeniden bağlanılıyor…</div>') + '<div class="map' + (MINI[s] ? ' mini' : '') + (s === 'login' ? ' tall' : '') + '">' + mapFor(s) + topbar(s) + (s !== 'home' && S.me && S.me.status === 'approved' && !S.me.needConsent && S.izin && s !== 'sos' && s.indexOf('dk') !== 0 && s !== 'durak' ? sosBtn() : '') + '</div><div class="sheet">' + SC[s]() + '</div>';
   var n = $a.querySelector('.sheet'); if (n && same) n.scrollTop = st;
   locSync();
   if (s === 'room') { var rmc = document.getElementById('rm'); if (rmc) rmc.scrollTop = rmc.scrollHeight; }
@@ -323,6 +325,7 @@ var tmr = null;
 function startTimers(s) {
   clearInterval(tmr); tmr = null;
   if (s === 'call' && S.call) { var c = S.call; tmr = setInterval(function () { var l = Math.max(0, c.exp - Date.now()), e = document.getElementById('cd'), b = document.getElementById('cb'); if (e) e.textContent = Math.ceil(l / 1000); if (b) b.style.width = (l / c.total * 100) + '%'; if (l <= 0) { S.call = null; draw(); } }, 200); }
+  if (s === 'dkverify') { tmr = setInterval(function () { var e = document.getElementById('dkcd'); if (e) e.textContent = Math.max(0, Math.ceil((S.dkVerifyAt - Date.now()) / 1000)); }, 250); }
   if (s === 'search' && S.tr) { var t = S.tr, ex = Date.now() + t.ttl, tot = Math.max(1, t.ttl); tmr = setInterval(function () { var b = document.getElementById('pb'); if (b) b.style.width = Math.max(0, (ex - Date.now()) / tot * 100) + '%'; }, 200); }
   if (s === 'ride' && S.tr) { var t0 = Date.now() - 0; tmr = setInterval(function () { var a = document.getElementById('km'), b = document.getElementById('dk'); if (a) a.textContent = S.km.toFixed(1); if (b) b.textContent = Math.max(0, Math.round((Date.now() - (S.rideStart || t0)) / 60000)); }, 1000); if (!S.rideStart) S.rideStart = Date.now(); }
 }
@@ -409,6 +412,130 @@ var A = {
   reload: function () { location.reload(); },
   install: function () { if (deferred) { deferred.prompt(); deferred = null; } }
 };
+// ---------- Durak sırası (Sıra Durak entegrasyonu) ----------
+// Sıra sunucuda tutulur: sıra saati sunucunun saatidir, kimse kimsenin önüne geçemez.
+// "Sıra al" yalnızca durak alanının içindeyken çalışır. Durağa yalnızca davetle (kod veya QR) girilir.
+var VARD = ['Sabahçı', 'Akşamcı', 'Tam gün'];
+S.dk = null; S.dkSig = ''; S.dkCode = ''; S.dkVard = 'Tam gün'; S.dkName = ''; S.dkRad = 60; S.dkObjAsk = ''; S.dkQuitAsk = false; S.dkVerifyAt = 0;
+function dkSet(d) { if (!d) return; S.dkVerifyAt = d.verify ? Date.now() + d.verify.left : 0; var c = JSON.parse(JSON.stringify(d)); if (c.verify) c.verify.left = 0; S.dk = d; S.dkSig = JSON.stringify(c); }
+function dkLoad() { return api('GET', '/durak').then(function (j) { if (j.error || !j.durak) return; var was = S.dk && S.dk.verify, fresh = !S.dk || !S.dk.member; dkSet(j.durak); if (S.dk.member && fresh) posTick(true); if (!was && S.dk.verify) { vib([400, 150, 400]); beep(); } draw(); }); }
+// Sıra alma, itiraz, doğrulama ve durak kurma o anki konumla yapılır.
+function dkGeo(cb) { if (!navigator.geolocation || !window.isSecureContext) { cb({}); return; } navigator.geolocation.getCurrentPosition(function (p) { S.pos = { la: p.coords.latitude, ln: p.coords.longitude, t: Date.now() }; cb({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }); }, function () { cb(S.pos && Date.now() - S.pos.t < 60000 ? { lat: S.pos.la, lng: S.pos.ln } : {}); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }); }
+function dkPostGeo(p, b, ok) { return new Promise(function (r) { dkGeo(function (g) { r(dkPost(p, Object.assign({}, b || {}, g), ok)); }); }); }
+function dkPost(p, b, ok) { return api('POST', '/durak' + p, b || {}).then(function (j) { if (j.error) { S.err = j.error; draw(true); return j; } S.err = ''; var wasM = S.dk && S.dk.member; apply(j); dkSet(j.durak); if (S.dk.member && !wasM) posTick(true); if (ok) toast(ok); draw(true); return j; }); }
+function hhmm(ts) { var d = new Date(ts); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+function dkFlow() { var n = Date.now(), d = ((S.dk && S.dk.dep) || []).filter(function (t) { return n - t <= 3600000; }); if (d.length < 2) return { per: 6, cnt: d.length, known: false }; var span = (n - Math.min.apply(null, d)) / 60000; return { per: Math.max(1, span / d.length), cnt: d.length, known: true }; }
+function dkEst(k) { return Math.max(1, Math.round(k * dkFlow().per)); }
+function dkFlowTxt() { var f = dkFlow(); return f.known ? 'Son 1 saatte ' + f.cnt + ' taksi yolcu aldı, ortalama ' + Math.round(f.per) + ' dk\'da bir.' : 'Henüz yeterli hareket yok, ortalama 6 dk varsayıldı.'; }
+function dkHead() { return !!(S.dk && S.dk.q && S.dk.q[0] && S.dk.q[0].me); }
+// Üstten görünüş taksi, burnu sola
+function carG() { var dark = '#173653'; return '<ellipse cx="32" cy="31" rx="27" ry="3" fill="rgba(0,0,0,.22)"/><rect x="3" y="3" width="56" height="26" rx="9" fill="#ffc222" stroke="' + dark + '" stroke-width="1.5"/><path d="M15 6.5h6l-2 19h-6a3 3 0 0 1-2-3v-13a3 3 0 0 1 4-3z" fill="' + dark + '" opacity=".85"/><rect x="23" y="7" width="22" height="18" rx="4" fill="#f0b400"/><rect x="30" y="11.5" width="9" height="9" rx="2" fill="' + dark + '"/><path d="M47 7h6a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3h-6z" fill="' + dark + '" opacity=".7"/>'; }
+var DPER = 8, DTOP = 124, DGAP = 44;
+function dkMapH(n) { return DTOP + (Math.max(1, Math.ceil(n / DPER)) - 1) * DGAP + 56; }
+// Otopark zemini üstünde zikzak taksi şeridi: baş sol üstte, satırda 8 taksi, şerit taksi geldikçe uzar (boş park yeri çizilmez)
+function dkMap() {
+  var d = S.dk, q = d.q, n = q.length, rows = Math.max(1, Math.ceil(n / DPER)), H = dkMapH(n);
+  function pos(i) { var r = Math.floor(i / DPER), c = i % DPER; return { r: r, x: r % 2 ? 306 - c * 37 : 52 + c * 37, y: DTOP + r * DGAP }; }
+  var p = 'M26 ' + DTOP;
+  for (var r = 0; r < rows; r++) { var y = DTOP + r * DGAP, last = r === rows - 1, end;
+    if (r % 2 === 0) { end = last ? (n ? pos(n - 1).x + 26 : 80) : 322; p += ' H' + end; if (!last) p += ' A22 22 0 0 1 ' + end + ' ' + (y + DGAP); }
+    else { end = last ? pos(n - 1).x - 26 : 38; p += ' H' + end; if (!last) p += ' A22 22 0 0 0 ' + end + ' ' + (y + DGAP); } }
+  var F = 'font-family="DM Sans,sans-serif" font-weight="800"', cars = '';
+  q.forEach(function (e, i) { var o = pos(i), me = e.me, fl = o.r % 2 ? ' scale(-1 1)' : '';
+    cars += '<g' + (e.out ? ' opacity=".45"' : '') + '>' + (me ? '<rect x="' + (o.x - 20) + '" y="' + (o.y - 13) + '" width="40" height="26" rx="8" fill="none" stroke="#173653" stroke-width="2.2"/>' : '') +
+      '<g transform="translate(' + o.x + ' ' + o.y + ')' + fl + ' scale(.54) translate(-31 -17)">' + carG() + '</g>' +
+      '<circle cx="' + o.x + '" cy="' + o.y + '" r="7" fill="' + (me ? '#173653' : '#fff') + '" stroke="#173653" stroke-width="1.3"/><text x="' + o.x + '" y="' + (o.y + 3.2) + '" text-anchor="middle" ' + F + ' font-size="' + (i > 8 ? 8 : 9) + '" fill="' + (me ? '#ffc222' : '#173653') + '">' + (i + 1) + '</text>' +
+      (me ? '<g transform="translate(' + (o.x - 14) + ' ' + (o.y - 29) + ')"><rect width="28" height="14" rx="7" fill="#173653"/><text x="14" y="10.2" text-anchor="middle" ' + F + ' font-size="9" fill="#ffc222">SEN</text></g>' : '') +
+      (e.out ? '<circle cx="' + (o.x + 15) + '" cy="' + (o.y - 9) + '" r="3.5" fill="#e5372b"/>' : '') + '</g>'; });
+  var dot = d.inside ? { x: 338, y: DTOP - 48 } : { x: 332, y: 44 };
+  return '<svg class="dkmap" viewBox="0 0 360 ' + H + '" aria-hidden="true">' +
+    '<rect x="6" y="' + (DTOP - 32) + '" width="348" height="' + (H - DTOP + 24) + '" rx="18" fill="rgba(23,54,83,.07)" stroke="#173653" stroke-width="1.6" stroke-dasharray="6 6"/>' +
+    '<g transform="translate(262 ' + (DTOP - 44) + ')"><rect width="90" height="22" rx="11" fill="#173653"/><text x="45" y="15" text-anchor="middle" ' + F + ' font-size="11" fill="#ffc222">DURAK ' + d.stand.radius + ' m</text></g>' +
+    '<path d="' + p + '" fill="none" stroke="#8f99a4" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/><path d="' + p + '" fill="none" stroke="#ffc222" stroke-width="1.4" stroke-dasharray="6 6" stroke-linecap="round"/>' +
+    '<g transform="translate(10 ' + (DTOP - 36) + ')"><rect x="6" y="14" width="3" height="20" fill="#173653"/><rect width="44" height="18" rx="5" fill="#ffc222" stroke="#173653" stroke-width="1.5"/><text x="22" y="13" text-anchor="middle" ' + F + ' font-size="10" fill="#173653">TAKSİ</text></g>' +
+    '<path d="M20 ' + DTOP + 'l8 -5.5v11z" fill="#fff"/>' + (n ? '' : '<text x="110" y="' + (DTOP + 4) + '" ' + F + ' font-size="13" fill="#fff">Durak boş</text>') + cars +
+    '<circle cx="' + dot.x + '" cy="' + dot.y + '" r="13" fill="' + (d.inside ? 'rgba(27,156,74,.25)' : 'rgba(229,55,43,.25)') + '"/><circle cx="' + dot.x + '" cy="' + dot.y + '" r="6.5" fill="#173653" stroke="#fff" stroke-width="3"/></svg>';
+}
+function dkTop() { var m = S.me, d = S.dk; return '<div class="top"><button class="cardc" data-a="nav" data-v="profil" aria-label="Profil"><span class="lg">' + logo(34) + '</span><span><span>' + esc(m.name) + '</span><small>' + esc([m.plaka, d && d.stand ? d.stand.name : m.durak].filter(Boolean).join(' · ')) + '</small></span></button>' + sosBtn() + '</div>'; }
+function vardSeg() { return '<div class="seg">' + VARD.map(function (v) { return '<button data-a="dkvard" data-v="' + v + '" class="' + (S.dkVard === v ? 'on' : '') + '">' + v + '</button>'; }).join('') + '</div>'; }
+SC.dkload = function () { return '<div class="hcard"><p class="note" style="margin:0">Durak bilgisi yükleniyor…</p></div>' + tabs('durak'); };
+SC.dkjoin = function () {
+  return '<div class="hcard"><h1 class="dkh">Durağına katıl</h1><p class="dks">Durağa yalnızca kayıtlı bir şoförün davetiyle girilir. Ondan 6 haneli kodu iste ya da QR kodunu okut.</p>' +
+    '<input class="fld dkin" data-k="dkCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Davet kodu" aria-label="Davet kodu" value="' + esc(S.dkCode) + '">' +
+    '<span class="lbl">Vardiyan</span>' + vardSeg() + E() + '<button class="btn" data-a="dkjoin">Durağa katıl</button>' +
+    '<div class="row2"><button class="btn ghost sm" data-a="dkqr">QR kodu okut</button><button class="btn ghost sm" data-a="nav" data-v="durak:kur">Yeni durak kur</button></div></div>' + tabs('durak');
+};
+SC.dkfound = function () {
+  return '<div class="hcard"><div class="row"><h1 class="dkh">Yeni durak kur</h1><button class="xs" data-a="nav" data-v="durak">Geri</button></div><p class="dks">Kurucu sen olursun. Durağın adını ve kurallarını sen belirlersin, şoförleri kod veya QR ile davet edersin.</p>' +
+    '<input class="fld" data-k="dkName" maxlength="30" placeholder="Durak adı (örn. Etiler Taksi)" aria-label="Durak adı" value="' + esc(S.dkName) + '">' +
+    '<span class="lbl">Durak alanı</span><div class="seg">' + [40, 60, 100].map(function (r) { return '<button data-a="dkrad" data-v="' + r + '" class="' + (S.dkRad === r ? 'on' : '') + '">' + r + ' m</button>'; }).join('') + '</div>' +
+    '<span class="lbl">Vardiyan</span>' + vardSeg() + E() + '<button class="btn" data-a="dkfound">Durağı kur</button><p class="note" style="margin:0;text-align:left">Durak alanı, durduğun yerin çevresinde bu yarıçapla belirlenir. Sıra yalnızca bu alanın içinden alınır.</p></div>' + tabs('durak');
+};
+SC.durak = function () {
+  var d = S.dk, q = d.q, s = d.stand, my = -1; q.forEach(function (e, i) { if (e.me) my = i; });
+  var h = '<div class="hcard"><div class="onl" style="margin:0"><span>' + (d.inside === true ? '<i class="dotg"></i> Duraktasın' : d.inside === false ? '<i class="dotr"></i> Durak dışındasın' : '<i class="dotr" style="background:#c3c9d1;box-shadow:none"></i> Konum alınıyor') + '</span><button class="xs" data-a="nav" data-v="durak:bilgi">Durak · Davet</button></div>';
+  if (my < 0) {
+    h += '<div class="dkc"><h1 class="dkh">Sırada değilsin</h1><p class="dks">' + (q.length ? 'Şimdi sıra alırsan ' + (q.length + 1) + '. olursun · yaklaşık ' + dkEst(q.length) + ' dk' : 'Durak boş. Sıra alırsan ilk sen olursun.') + '</p>' +
+      '<button class="round" data-a="dktake"' + (d.inside === false ? ' disabled' : '') + '><b>Sıra al</b><small>' + (d.inside === true ? 'Duraktasın' : d.inside === false ? 'Önce durağa gel' : 'Konumun kontrol edilir') + '</small></button></div><p class="note" style="margin:0">' + dkFlowTxt() + '</p>';
+  } else if (my === 0) {
+    h += '<span class="pill" style="align-self:flex-start">Sıra sende</span><h1 class="dkh">Yolcu seni bekliyor</h1><button class="btn okb" data-a="dkpick">Yolcu aldım</button><button class="btn ghost" data-a="dkpass">Sırayı arkadakine geç</button>';
+  } else {
+    h += '<div class="mypos"><span class="mpn">' + (my + 1) + '.</span><span><b>sıradasın</b><small>Önünde ' + my + ' taksi · yaklaşık ' + dkEst(my) + ' dk</small></span></div>' +
+      '<div class="mprow"><span>Sıra saatin <b>' + hhmm(q[my].ts) + '</b></span><span>Şimdi sırada <b>' + esc(q[0].plaka) + '</b></span></div>';
+  }
+  if (my > -1 && d.inside === false) h += '<p class="err" style="margin:0;font-size:15px">Durak dışındasın. ' + s.tol + ' dk içinde dönmezsen sıran düşer.</p>';
+  h += E() + '</div>';
+  var L = '<div class="hcard"><div class="row"><h3>Sıra</h3><span class="mut">' + q.length + ' taksi</span></div>' + (q.length ? '<ol class="dkq">' + q.map(function (e, i) {
+    var tg = (e.out ? '<span class="tg r">Dışarıda</span>' : '') + (e.ver ? '<span class="tg r">Doğruluyor</span>' : e.obj ? '<span class="tg y">İtiraz ' + e.obj + '/' + s.thr + '</span>' : '');
+    var act = '';
+    if (!e.me && d.inside !== false && !e.ver) act = e.iObj ? '<span class="tg">İtiraz ettin</span>' : S.dkObjAsk === e.uid ? '' : '<button class="xs" data-a="dkobjask" data-v="' + e.uid + '">İtiraz</button>';
+    var row = '<li class="' + (e.me ? 'me' : '') + '"><span class="n">' + (i + 1) + '</span><span class="w"><b>' + esc(e.plaka) + (e.me ? ' · Sen' : '') + '</b><small>' + esc(e.name) + ' · ' + esc(e.vardiya) + ' · ' + hhmm(e.ts) + '</small></span><span class="t">' + tg + act + '</span></li>';
+    if (S.dkObjAsk === e.uid) row += '<li class="ask"><span>' + esc(e.name) + ' durakta değil mi? İtirazın sıradaki herkese görünür.</span><span class="row2"><button class="btn sm" data-a="dkobj" data-v="' + e.uid + '">Evet, itiraz et</button><button class="btn ghost sm" data-a="dkobjno">Vazgeç</button></span></li>';
+    return row; }).join('') + '</ol>' : '<p class="note" style="margin:0">Durak boş.</p>') +
+    (my > -1 ? '<button class="lnk dklnk" data-a="dkleave">Sıradan çık</button>' : '') + '</div>';
+  return dkTop() + '<div class="mapsp" style="aspect-ratio:360/' + (dkMapH(q.length) - 20) + '"></div>' + h + L + tabs('durak');
+};
+SC.dkverify = function () {
+  var d = S.dk, left = Math.max(0, S.dkVerifyAt - Date.now());
+  return '<span class="pill" style="align-self:flex-start">Konum doğrulama</span><h1 class="dkh">Durakta mısın?</h1><p>' + d.verify.n + ' şoför durakta olmadığını bildirdi. Süre dolmadan konumunu doğrula, yoksa sıran düşer.</p>' +
+    '<div class="dkcd"><span id="dkcd">' + Math.ceil(left / 1000) + '</span><small>saniye</small></div>' + E() +
+    '<button class="btn" data-a="dkverify">Konumumu doğrula</button><p class="note" style="margin:0">Telefonunun konumu durak alanının içindeyse sıran korunur ve itirazlar silinir.</p>';
+};
+SC.dkinfo = function () {
+  var d = S.dk, s = d.stand, inv = d.invite, f = s.mine, qr = '';
+  if (inv && window.qrcode) { try { var g = qrcode(0, 'M'); g.addData(location.origin + '/?durak=' + inv.code); g.make(); qr = g.createSvgTag({ cellSize: 4, margin: 1, scalable: true }); } catch (e) { } }
+  function rule(lb, val, k) { return '<div class="row dkr"><span>' + lb + '</span>' + (f ? '<span class="stp"><button data-a="dkrule" data-v="' + k + '|-1" aria-label="Azalt">−</button><b>' + val + '</b><button data-a="dkrule" data-v="' + k + '|1" aria-label="Artır">+</button></span>' : '<b>' + val + '</b>') + '</div>'; }
+  return '<div class="row"><h2 style="margin:0">' + esc(s.name) + '</h2><button class="xs" data-a="nav" data-v="durak">Geri</button></div>' +
+    '<div class="dkinv"><b>Şoför davet et</b>' + (inv ? (qr ? '<div class="dkqr">' + qr + '</div>' : '') + '<div class="dkcode">' + inv.code.replace(/(\d{3})(\d{3})/, '$1 $2') + '</div><small>Kodu ya da QR\'ı yalnızca bu durağın şoförüne ver. 10 dk geçerli, tek kullanımlık.</small>' : '<small>Durağa yalnızca davetle girilir. Oluşturduğun kod 10 dk geçerli ve tek kullanımlıktır.</small>') +
+    '<button class="btn acc" data-a="dkinvite">' + (inv ? 'Yeni kod oluştur' : 'Davet kodu oluştur') + '</button></div>' +
+    '<div class="box"><div class="row"><b>Kurallar</b>' + (f ? '<span class="pill">Kurucu sensin</span>' : '<small class="mut">Kurucu: ' + esc(s.founder) + '</small>') + '</div>' +
+    rule('Durak alanı', s.radius + ' m', 'radius') + rule('Dışarıda bekleme süresi', s.tol + ' dk', 'tol') + rule('İtiraz için gereken şoför', s.thr, 'thr') + (f ? '<button class="btn ghost sm" data-a="dkcenter">Durak alanını bulunduğum yere taşı</button>' : '') +
+    (f ? '<div class="sendrow"><input class="fld" data-k="dkName" maxlength="30" placeholder="Durağın yeni adı" aria-label="Durağın yeni adı" value="' + esc(S.dkName) + '"><button class="btn sm" data-a="dkrename">Kaydet</button></div>' : '<small class="mut">Kuralları ve durak adını yalnızca kurucu değiştirir.</small>') + '</div>' + E() +
+    '<div class="box"><b>Şoförler (' + d.members.length + ')</b>' + d.members.map(function (m) { return '<div class="row dkr"><span>' + esc(m.name) + '<small class="mut" style="display:block">' + esc(m.plaka) + ' · ' + esc(m.vardiya) + '</small></span>' + (m.role === 'kurucu' ? '<span class="tg y">Kurucu</span>' : '') + '</div>'; }).join('') + '</div>' +
+    '<div class="box"><b>Hareketler</b>' + (d.log.length ? d.log.map(function (l) { return '<div class="row dkr"><span>' + esc(l.t) + '</span><small class="mut">' + hhmm(l.ts) + '</small></div>'; }).join('') : '<small class="mut">Henüz hareket yok.</small>') + '</div>' +
+    (S.dkQuitAsk ? '<div class="box"><b>Duraktan ayrılmak istiyor musun?</b><small>Sıradaysan sıran düşer. Tekrar girmek için yeni davet gerekir.</small><div class="row2"><button class="btn sm" style="background:var(--bad)" data-a="dkquit">Ayrıl</button><button class="btn ghost sm" data-a="dkquitno">Vazgeç</button></div></div>' : '<button class="lnk dklnk" data-a="dkquitask">Duraktan ayrıl</button>');
+};
+A.dkvard = function (v) { S.dkVard = v; draw(true); };
+A.dkrad = function (v) { S.dkRad = +v; draw(true); };
+A.dkjoin = function () { var c = String(S.dkCode || '').replace(/\D/g, ''); if (c.length !== 6) { S.err = 'Davet kodu 6 haneli olmalı.'; draw(true); return; } dkPost('/join', { code: c, vardiya: S.dkVard }, 'Durağa katıldın').then(function (j) { if (!j.error) { S.dkCode = ''; S.nav = 'durak'; draw(true); } }); };
+A.dkqr = function () { api('GET', '/durak/qrdemo').then(function (j) { if (j.code) { S.dkCode = j.code; S.err = ''; toast('QR okundu'); draw(true); } else toast('Telefonunun kamerasını davet QR koduna tut. Açılan bağlantı kodu buraya otomatik yazar.'); }); };
+A.dkfound = function () { var n = String(S.dkName || '').trim(); if (n.length < 3) { S.err = 'Durak adı en az 3 harf olmalı.'; draw(true); return; } dkPostGeo('/found', { name: n, radius: S.dkRad, vardiya: S.dkVard }, 'Durak kuruldu. Şimdi şoförleri davet et.').then(function (j) { if (!j.error) { S.dkName = ''; S.nav = 'durak:bilgi'; draw(true); } }); };
+A.dktake = function () { dkPostGeo('/take', {}, 'Sıra aldın'); };
+A.dkleave = function () { dkPost('/leave', {}, 'Sıradan çıktın'); };
+A.dkpick = function () { dkPost('/pick', {}, 'İyi yolculuklar'); };
+A.dkpass = function () { dkPost('/pass', {}, 'Sıranı arkadakine geçtin'); };
+A.dkobjask = function (v) { S.dkObjAsk = v; draw(true); };
+A.dkobjno = function () { S.dkObjAsk = ''; draw(true); };
+A.dkobj = function (v) { S.dkObjAsk = ''; dkPostGeo('/object', { uid: v }, 'İtirazın kaydedildi'); };
+A.dkverify = function () { dkPostGeo('/verify', {}, 'Konumun doğrulandı, sıran korundu'); };
+A.dkinvite = function () { dkPost('/invite', {}); };
+A.dkrule = function (v) { var k = v.split('|'); dkPost('/rules', { key: k[0], dir: +k[1] }); };
+A.dkcenter = function () { dkPostGeo('/rules', { center: 1 }, 'Durak alanı bulunduğun yere taşındı'); };
+A.dkrename = function () { var n = String(S.dkName || '').trim(); if (n.length < 3) { S.err = 'Durak adı en az 3 harf olmalı.'; draw(true); return; } dkPost('/rules', { name: n }, 'Durak adı değişti').then(function (j) { if (!j.error) { S.dkName = ''; draw(true); } }); };
+A.dkquitask = function () { S.dkQuitAsk = true; draw(true); };
+A.dkquitno = function () { S.dkQuitAsk = false; draw(true); };
+A.dkquit = function () { S.dkQuitAsk = false; dkPost('/quit', {}, 'Duraktan ayrıldın').then(function (j) { if (!j.error) { S.nav = 'durak'; draw(true); } }); };
+(function () { var nav0 = A.nav; A.nav = function (v) { if (String(v).indexOf('durak') === 0) { S.dkObjAsk = ''; S.dkQuitAsk = false; dkLoad(); } nav0(v); }; })();
 document.addEventListener('click', function (e) { var la = e.target.closest && e.target.closest('.legal a'); if (la && /^\/[a-z-]+$/.test(la.getAttribute('href') || '')) { e.preventDefault(); A.legal(la.getAttribute('href').slice(1)); return; } var b = e.target.closest('[data-a]'); if (!b || b.disabled) return; ctx(); unlockVoice(); var f = A[b.dataset.a]; if (f) f(b.dataset.v); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'say') { e.preventDefault(); A.rsend(); } });
 document.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'q') dlr(); if (k === 'semtQ' && gOn()) acQuery(); if (k === 'rq') { var rl = document.getElementById('rlist'); if (rl) rl.innerHTML = roomListHtml(); } });
@@ -443,6 +570,7 @@ function connect() {
   es.addEventListener('voice', function (e) { var d = JSON.parse(e.data); playVoice(d); });
   es.addEventListener('cvoice', function (e) { var d = JSON.parse(e.data); playVoice(d); if (!d.voice) return; if (S.nav === 'msg:' + d.id) { S.cm = (S.cm || []).concat([{ mine: false, voice: d.voice, ts: d.ts }]); cmDraw(); } else { S.cu = S.cu || {}; S.cu[d.id] = (S.cu[d.id] || 0) + 1; draw(true); } });
   es.addEventListener('rooms', function () { roomsLoad(); });
+  es.addEventListener('durak', function () { dkLoad(); });
   es.addEventListener('rvoice', function (e) { var d = JSON.parse(e.data); if (S.nav !== 'oda:' + d.room) return; S.rvoice = { from: d.from, ts: Date.now() }; var sp = document.getElementById('spk'); if (sp) sp.innerHTML = spkHtml(); playVoice(d); });
   es.addEventListener('room', function (e) { var d = JSON.parse(e.data); var r = S.rooms.filter(function (x) { return x.id === d.room; })[0];
     if (d.del) { if (S.rm.id === d.room) { S.rm.msgs = S.rm.msgs.filter(function (m) { return m.id !== d.del; }); roomDraw(); } return; }
@@ -479,9 +607,11 @@ document.addEventListener('visibilitychange', function () { if (document.visibil
 window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; });
 window.addEventListener('online', function () { if (S.me) connect(); });
 var posT = null;
-function posTick(once) { if (!navigator.geolocation || !S.me) return; if (!once && !S.me.avail) return; navigator.geolocation.getCurrentPosition(function (p) { S.pos = { la: p.coords.latitude, ln: p.coords.longitude, t: Date.now() }; if (S.me && S.me.avail) api('POST', '/pos', { lat: p.coords.latitude, lng: p.coords.longitude }); }, function () { }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }); }
+function posTick(once) { if (!navigator.geolocation || !S.me) return; if (!once && !S.me.avail && !(S.dk && S.dk.member)) return; navigator.geolocation.getCurrentPosition(function (p) { S.pos = { la: p.coords.latitude, ln: p.coords.longitude, t: Date.now() }; if (S.me && (S.me.avail || (S.dk && S.dk.member))) api('POST', '/pos', { lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }); }, function () { }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 10000 }); }
 function startGeoIfReady() { if (PANO()) { if (S.me && S.me.status === 'approved' && !posT) { posTick(true); posT = setInterval(posTick, 20000); } return; } if (S.me && S.izin && !S.me.needConsent) startGeo(); }
-function boot2() { if (!S.me) return; if (PANO() && S.me.status === 'approved') { panoLoad(); roomsLoad(); } connect(); wake(); startGeoIfReady(); }
+// QR ile gelen davet: /?durak=123456
+(function () { try { var m = /[?&]durak=(\d{6})/.exec(location.search); if (m) { S.dkCode = m[1]; S.nav = 'durak'; history.replaceState(null, '', location.pathname); } } catch (e) { } })();
+function boot2() { if (!S.me) return; if (PANO() && S.me.status === 'approved') { panoLoad(); roomsLoad(); dkLoad(); } connect(); wake(); startGeoIfReady(); }
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () { });
 // ---------- açılış ----------
 fetch('/api/config').then(function (r) { return r.json(); }).then(function (c) { S.cfg = c; if (c.pano && S.me && S.me.status === 'approved') panoLoad(); draw(true); }).catch(function () { });

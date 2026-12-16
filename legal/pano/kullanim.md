@@ -21,6 +21,7 @@ Bu koşullar, {{ADI}} uygulamasını kullanan taksici ve katiplerle {{SORUMLU}} 
 - İlan ve ilgilenme işlemlerinde doğru bilgi verin. Başkasını yanıltacak, sahte ilan vermeyin.
 - Karşı tarafa saygılı davranın, uygulamayı kötüye kullanmayın.
 - Herkes oda kurabilir. 24 saat mesaj yazılmayan oda kendiliğinden silinir. Kalıcı odaları yalnızca yönetim açar. Odada yazılı ve sesli konuşma serbesttir, ama hakaret, tehdit, ayrımcılık, reklam ve yolcuya ait her türlü bilgi (ad, telefon, adres) yasaktır. Sesli mesajlar 48 saat saklanır, uygunsuz mesajı “Bildir” ile haber verin. Bildirilen mesajlar ve odalar silinebilir, kurallara uymayan hesap askıya alınır.
+- **Durak sırası:** Sıra yalnızca durak alanının içinden alınır. Konumu sahte gösteren uygulama kullanmak, başkası adına sıra almak veya durakta olmadığı halde sırayı tutmak yasaktır; tespit edilirse hesap kapatılır. Durakta olmayan şoföre itiraz edilebilir, itiraz eşiği dolarsa şoför 60 saniye içinde konumunu doğrulamazsa sırası düşer.
 - **Sürüş sırasında kullanmayın.** Araç hareket halindeyken uygulamaya yazmayın, telefonu elinize almayın, bas-konuş düğmesine basmayın. Uygulamayı yalnızca araç dururken veya güvenli bir yerde park etmişken kullanın. Seyir halinde telefonu elde tutarak kullanmak Karayolları Trafik Kanunu'na göre yasaktır ve idari para cezası gerektirir. Bu kurala uymamaktan doğan her türlü ceza ve sorumluluk kullanıcıya aittir.
 - Aralarındaki her türlü ödeme ve anlaşma taksiciler arasındadır, uygulama bunlara aracılık etmez.
 

@@ -186,3 +186,57 @@ input[data-k=plaka]::placeholder{text-transform:none}
 .navd summary{list-style:none;text-align:center;cursor:pointer}.navd summary::-webkit-details-marker{display:none}
 .navd[open] summary{margin-bottom:8px}.navd .btn{text-align:center;text-decoration:none}.btn.yx{background:#fc3f1d;color:#fff}
 .navd .row2 .btn{display:flex;align-items:center;justify-content:center}
+
+/* ---------- Durak sekmesi (Sıra Durak) ---------- */
+#app[data-s=dkjoin] .map,#app[data-s=dkfound] .map,#app[data-s=dkload] .map,#app[data-s=durak] .map{position:absolute;inset:0;height:auto}
+#app[data-s=dkjoin] .sheet,#app[data-s=dkfound] .sheet,#app[data-s=dkload] .sheet{position:absolute;left:0;right:0;bottom:0;margin:0;max-height:92%;background:none;box-shadow:none;border-radius:0;padding:0 12px 12px;gap:10px;overflow:auto}
+#app[data-s=dkjoin] .hcard,#app[data-s=dkfound] .hcard,#app[data-s=dkload] .hcard,#app[data-s=durak] .hcard{background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border:1px solid rgba(255,255,255,.75);border-radius:24px;padding:14px;box-shadow:0 10px 34px rgba(8,25,42,.22);gap:10px}
+#app[data-s=dkjoin] .tabs,#app[data-s=dkfound] .tabs,#app[data-s=dkload] .tabs,#app[data-s=durak] .tabs{position:static;margin:0;border-top:0;background:rgba(255,255,255,.8);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-radius:999px;padding:5px;box-shadow:0 6px 22px rgba(8,25,42,.18)}
+#app[data-s=dkjoin] .sheet>*,#app[data-s=dkfound] .sheet>*,#app[data-s=durak] .sheet>*,#app[data-s=dkinfo] .sheet>*,#app[data-s=dkverify] .sheet>*{flex-shrink:0}
+/* Durak ekranı: arkada otopark, taksi şeridi üstte; panel haritanın üstünden yukarı aşağı kayar */
+#app[data-s=durak] .map{background:#cdd3d9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='84'%3E%3Crect width='36' height='84' fill='%23cdd3d9'/%3E%3Cpath d='M1 6V40M0 40H36' stroke='%23ffffff' stroke-width='2'/%3E%3Cpath d='M4 62H14' stroke='%23ffffff' stroke-width='2' opacity='.7'/%3E%3C/svg%3E") 0 0/36px 84px repeat}
+#app[data-s=durak] .map>svg.dkmap{position:static;display:block;width:100%;height:auto}
+#app[data-s=durak] .sheet{position:absolute;inset:0;margin:0;max-height:none;background:none;box-shadow:none;border-radius:0;padding:0 12px;gap:10px;overflow:auto}
+#app[data-s=durak] .mapsp{margin:0 -12px;pointer-events:none}
+#app[data-s=durak] .tabs{position:sticky;bottom:12px;margin:auto 0 12px;z-index:2}
+#app[data-s=durak] .sheet>.top{position:absolute;top:12px;left:12px;right:12px}
+#app[data-s=dkinfo] .map,#app[data-s=dkverify] .map{display:none}
+#app[data-s=dkinfo] .sheet,#app[data-s=dkverify] .sheet{flex:1 1 auto;max-height:none;margin-top:0;border-radius:0;padding-top:16px}
+#app[data-s=dkverify] .sheet{background:#b42318;color:#fff;justify-content:center}
+#app[data-s=dkverify] .sheet p{color:rgba(255,255,255,.9)}
+#app[data-s=dkverify] .btn{background:#fff;color:#b42318}
+.dkh{font-size:26px;margin:0;letter-spacing:-.02em;line-height:1.1}
+.dks{margin:0;color:var(--mut);font-size:15px}
+.mut{color:var(--mut)}
+.dkc{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:4px 0 6px}
+input.fld.dkin{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:800}
+.round{position:relative;width:132px;height:132px;border-radius:50%;border:0;background:var(--pri);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 0 0 8px rgba(23,54,83,.08),0 8px 18px rgba(8,25,42,.22);cursor:pointer;margin:4px auto}
+.round b{font-weight:800;font-size:24px;line-height:1;letter-spacing:-.02em}
+.round small{font-size:12px;font-weight:600;color:var(--acc)}
+.round:active{transform:scale(.95)}
+.round::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--pri);opacity:0;animation:dkpulse 2.2s ease-out infinite}
+@keyframes dkpulse{0%{opacity:.5;transform:scale(.92)}100%{opacity:0;transform:scale(1.18)}}
+.round:disabled{background:#c3c9d1;box-shadow:none;cursor:default}.round:disabled small{color:#fff}.round:disabled::after{display:none}
+.mypos{display:flex;align-items:center;gap:14px;background:var(--pri);color:#fff;border-radius:18px;padding:14px 18px}
+.mpn{font-weight:800;font-size:72px;line-height:.85;letter-spacing:-.04em;color:var(--acc);font-variant-numeric:tabular-nums}
+.mypos b{display:block;font-size:26px;font-weight:800;line-height:1.05}
+.mypos small{display:block;font-size:14px;color:rgba(255,255,255,.8);margin-top:4px}
+.mprow{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.mprow b{color:var(--ink)}
+.dkq{list-style:none;margin:0;padding:0}
+.dkq li{display:flex;align-items:center;gap:10px;padding:9px 2px;border-top:1px solid rgba(16,24,40,.08)}
+.dkq li:first-child{border-top:0}
+.dkq li.me{background:rgba(255,194,34,.22);border-radius:12px;padding-left:8px;padding-right:8px}
+.dkq .n{flex:0 0 26px;height:26px;border-radius:99px;background:var(--pri);color:var(--acc);font-weight:800;font-size:13px;display:grid;place-items:center}
+.dkq .w{flex:1;min-width:0}.dkq .w b{display:block;font-size:15px}.dkq .w small{display:block;color:var(--mut);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dkq .t{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dkq li.ask{flex-direction:column;align-items:stretch;gap:8px;font-size:14px;border-top:0;padding-top:0}
+.tg{font-size:11px;font-weight:800;border-radius:99px;padding:3px 8px;background:var(--chip);color:var(--mut);white-space:nowrap}.tg.r{background:#fde4e1;color:var(--bad)}.tg.y{background:#fff1c7;color:#7a5600}
+.dklnk{background:none;border:0;padding:6px;font-size:14px;align-self:center;font-family:inherit}
+.dkinv{background:var(--pri);color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:center;text-align:center}
+.dkinv small{color:rgba(255,255,255,.8);font-size:13px}
+.dkqr{background:#fff;border-radius:14px;padding:8px;width:150px;height:150px}.dkqr svg{width:100%;height:100%;display:block}
+.dkcode{font-size:34px;font-weight:800;letter-spacing:.12em;color:var(--acc);font-variant-numeric:tabular-nums}
+.btn.acc{background:var(--acc);color:#101828}
+.dkr{font-size:15px;padding:4px 0}.dkr b{font-size:16px}
+.stp{display:flex;align-items:center;gap:8px}.stp button{width:32px;height:32px;border-radius:99px;border:0;background:#fff;font-size:18px;font-weight:800;color:var(--pri)}
+.dkcd{font-size:84px;font-weight:800;line-height:1;letter-spacing:-.04em;display:flex;align-items:baseline;gap:8px}.dkcd small{font-size:18px;font-weight:700;opacity:.8}

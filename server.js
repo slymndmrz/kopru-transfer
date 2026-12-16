@@ -180,6 +180,115 @@ function meOut(u) { const o = { me: pubUser(u) }; if (u.active && db.transfers[u
 const adminFails = new Map();
 const isAdmin = req => safeEq(req.headers['x-admin'] || '', ADMIN);
 
+// ---------- Durak sırası ----------
+// Sıra sunucuda tutulur, sıra saati sunucunun saatidir. Sıra yalnızca durak alanının içinden alınır.
+// Durağa yalnızca davetle (6 haneli, 10 dk geçerli, tek kullanımlık kod veya QR) girilir.
+// Konum yalnızca bellekte tutulur (dpos). Ekranı kapalı telefon konum göndermeyebilir: konumu bilinmeyen şoför cezalandırılmaz,
+// yalnızca durak dışında olduğu kesin görülen şoför, tolerans süresi aşılınca sıradan düşer. Hile için itiraz + 60 sn konum doğrulama var.
+const dpos = {}, DK_MIN = 60000, DK_FRESH = 2 * 60000, VARD = ['Sabahçı', 'Akşamcı', 'Tam gün'];
+const DK_LIST = { radius: [30, 40, 60, 80, 100, 150], tol: [1, 2, 3, 5, 10], thr: [1, 2, 3, 4, 5] };
+function dkDb() { db.duraks = db.duraks || {}; db.dmem = db.dmem || {}; return db.duraks; }
+function dkOf(uid) { dkDb(); const m = db.dmem[uid]; return m && db.duraks[m.sid] ? db.duraks[m.sid] : null; }
+function dkVar(v) { return VARD.includes(v) ? v : 'Tam gün'; }
+function dkLog(st, t) { st.log.unshift({ ts: now(), t }); st.log = st.log.slice(0, 30); }
+function dkMembers(st) { return Object.keys(db.dmem).filter(k => db.dmem[k].sid === st.id && db.users[k]); }
+function dkName(uid) { const u = db.users[uid]; return u ? u.name : 'Silinen kullanıcı'; }
+function dkPl(uid) { const u = db.users[uid]; return u ? (u.plaka || u.name) : 'Silinen'; }
+function dkPosOf(uid, b) { const la = b && +b.lat, ln = b && +b.lng; if (b && !(+b.acc > 150) && isFinite(la) && isFinite(ln) && (la || ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) { dpos[uid] = { lat: la, lng: ln, ts: now() }; } const p = dpos[uid]; return p && now() - p.ts < DK_FRESH ? p : null; }
+// true: içeride, false: kesin dışarıda, null: bilinmiyor
+function dkIn(st, uid, b) { const p = dkPosOf(uid, b); if (!p) return null; return hav(st.lat, st.lng, p.lat, p.lng) * 1000 <= st.radius; }
+function dkPush(st, prevHead) { for (const k of dkMembers(st)) send(k, 'durak', {}); const h = st.q[0] && st.q[0].uid; if (h && h !== prevHead) send(h, 'info', { text: 'Sıra sende. Yolcu seni bekliyor.' }); }
+function dkRemove(st, uid, why) { const prev = st.q[0] && st.q[0].uid, i = st.q.findIndex(e => e.uid === uid); if (i < 0) return; st.q.splice(i, 1); if (why) dkLog(st, dkPl(uid) + ' ' + why); st.q.forEach(e => { e.obj = e.obj.filter(x => x !== uid); }); dkPush(st, prev); }
+function dkQuit(uid, why) { const st = dkOf(uid); if (!st) return; dkRemove(st, uid, null); delete db.dmem[uid]; delete dpos[uid]; dkLog(st, dkName(uid) + ' ' + (why || 'duraktan ayrıldı'));
+  if (st.founder === uid) { const nx = dkMembers(st)[0]; if (nx) { st.founder = nx; db.dmem[nx].role = 'kurucu'; dkLog(st, dkName(nx) + ' yeni kurucu'); } }
+  if (!dkMembers(st).length) delete db.duraks[st.id]; else dkPush(st); }
+function dkVerifyStart(st, e) { e.ver = now() + 60000; dkLog(st, dkPl(e.uid) + ' için konum doğrulaması istendi'); send(e.uid, 'info', { text: e.obj.length + ' şoför durakta olmadığını bildirdi. 60 sn içinde konumunu doğrula.' }); }
+function dkPosChanged(uid) { const st = dkOf(uid); if (!st) return; const e = st.q.find(x => x.uid === uid); if (!e) return; const ins = dkIn(st, uid);
+  if (ins === false) { if (!e.out) { e.out = now(); dkPush(st); } } else if (ins === true && e.out) { e.out = 0; dkPush(st); } }
+function dkView(uid) {
+  const st = dkOf(uid); if (!st) return { member: false };
+  const m = db.dmem[uid], t = now(); let mine = null;
+  const q = st.q.map(e => { const u = db.users[e.uid] || {}; const x = { uid: e.uid, name: u.name || 'Silinen', plaka: u.plaka || '', vardiya: (db.dmem[e.uid] || {}).v || '', ts: e.ts, out: !!e.out, obj: e.obj.length, iObj: e.obj.includes(uid), me: e.uid === uid, ver: !!e.ver }; if (x.me) mine = e; return x; });
+  const inv = st.inv.filter(i => i.by === uid && !i.used && i.exp > t).pop();
+  return { member: true, inside: dkIn(st, uid), stand: { name: st.name, radius: st.radius, tol: st.tol, thr: st.thr, founder: dkName(st.founder), mine: st.founder === uid }, me: { role: m.role, vardiya: m.v },
+    q, dep: st.dep.filter(d => t - d < 3600000), log: st.log.slice(0, 8), invite: inv ? { code: inv.code, left: inv.exp - t } : null,
+    members: dkMembers(st).map(k => ({ name: dkName(k), plaka: (db.users[k] || {}).plaka || '', vardiya: db.dmem[k].v, role: db.dmem[k].role })),
+    verify: mine && mine.ver ? { left: mine.ver - t, n: mine.obj.length } : null };
+}
+async function durakApi(req, res, p, M, U) {
+  dkDb(); const R = () => J(res, 200, Object.assign({ durak: dkView(U.id) }, meOut(U)));
+  if (M === 'GET' && p === '/api/durak') return R();
+  if (M !== 'POST') return J(res, 404, { error: 'Bulunamadı.' });
+  const b = JSON.parse((await body(req, 2000)).toString() || '{}');
+  let st = dkOf(U.id); const t = now();
+  if (p === '/api/durak/join') {
+    if (st) return J(res, 409, { error: 'Zaten bir durağa kayıtlısın.' });
+    if (limited('dj' + U.id, 10, 3600000)) return J(res, 429, { error: 'Çok fazla deneme. Bir saat sonra tekrar dene.' });
+    const code = String(b.code || '').replace(/\D/g, ''); let hit = null, hs = null;
+    for (const x of Object.values(db.duraks)) for (const i of x.inv) if (i.code === code && !i.used && i.exp > t) { hit = i; hs = x; }
+    if (!hit) return J(res, 400, { error: 'Kod geçersiz ya da süresi dolmuş. Durağındaki şoförden yeni kod iste.' });
+    hit.used = true; db.dmem[U.id] = { sid: hs.id, v: dkVar(b.vardiya), role: 'sofor', ts: t }; U.durak = hs.name;
+    dkLog(hs, U.name + ' durağa katıldı (' + dkName(hit.by) + ' davet etti)'); save(); dkPush(hs); return R();
+  }
+  if (p === '/api/durak/found') {
+    if (st) return J(res, 409, { error: 'Zaten bir durağa kayıtlısın. Önce ayrıl.' });
+    const nm = clean(b.name, 30); if (nm.length < 3) return J(res, 400, { error: 'Durak adı en az 3 harf olmalı.' });
+    if (limited('df' + U.id, 3, 86400000)) return J(res, 429, { error: 'Bugün çok fazla durak kuruldu.' });
+    const pos = dkPosOf(U.id, b); if (!pos) return J(res, 400, { error: 'Konumun alınamadı. Durağın yanında konum iznini açıp tekrar dene.' });
+    const id = rid(5); db.duraks[id] = { id, name: nm, lat: pos.lat, lng: pos.lng, radius: [40, 60, 100].includes(+b.radius) ? +b.radius : 60, tol: 3, thr: 2, founder: U.id, q: [], inv: [], dep: [], log: [], ts: t };
+    db.dmem[U.id] = { sid: id, v: dkVar(b.vardiya), role: 'kurucu', ts: t }; U.durak = nm; dkLog(db.duraks[id], U.name + ' durağı kurdu'); save(); return R();
+  }
+  if (!st) return J(res, 403, { error: 'Önce bir durağa katıl.' });
+  const mine = st.q.find(e => e.uid === U.id), prev = st.q[0] && st.q[0].uid;
+  if (p === '/api/durak/take') {
+    if (mine) return J(res, 409, { error: 'Zaten sıradasın.' });
+    const ins = dkIn(st, U.id, b); if (ins !== true) return J(res, 409, { error: ins === null ? 'Konumun alınamadı. Konum iznini açıp tekrar dene.' : 'Sıra yalnızca durak alanının içinden alınır.' });
+    st.q.push({ uid: U.id, ts: t, obj: [], ver: 0, out: 0 }); dkLog(st, dkPl(U.id) + ' sıra aldı'); save(); dkPush(st, prev); return R();
+  }
+  if (p === '/api/durak/leave') { if (!mine) return J(res, 409, { error: 'Sırada değilsin.' }); dkRemove(st, U.id, 'sıradan çıktı'); save(); return R(); }
+  if (p === '/api/durak/pick') { if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Sıra sende değil.' }); st.dep.push(t); st.dep = st.dep.filter(d => t - d < 3600000); dkRemove(st, U.id, 'yolcu aldı'); save(); return R(); }
+  if (p === '/api/durak/pass') {
+    if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Sıra sende değil.' }); if (st.q.length < 2) return J(res, 409, { error: 'Arkanda taksi yok.' });
+    st.q.splice(0, 2, st.q[1], mine); dkLog(st, dkPl(U.id) + ' sırasını arkadakine geçti'); save(); dkPush(st, prev); return R();
+  }
+  if (p === '/api/durak/object') {
+    const e = st.q.find(x => x.uid === String(b.uid || '')); if (!e) return J(res, 404, { error: 'Bu taksi artık sırada değil.' });
+    if (e.uid === U.id) return J(res, 400, { error: 'Kendine itiraz edemezsin.' });
+    if (dkIn(st, U.id, b) !== true) return J(res, 409, { error: 'İtiraz için durakta olman gerekir.' });
+    if (e.ver) return J(res, 409, { error: 'Bu şoför zaten konum doğruluyor.' });
+    if (!e.obj.includes(U.id)) e.obj.push(U.id); dkLog(st, dkPl(U.id) + ', ' + dkPl(e.uid) + ' için itiraz etti');
+    send(e.uid, 'info', { text: U.name + ' durakta olmadığını bildirdi.' });
+    if (e.obj.length >= st.thr) dkVerifyStart(st, e); save(); dkPush(st); return R();
+  }
+  if (p === '/api/durak/verify') {
+    if (!mine || !mine.ver) return J(res, 409, { error: 'Doğrulama gerekmiyor.' });
+    const ins = dkIn(st, U.id, b); if (ins !== true) return J(res, 409, { error: ins === null ? 'Konumun alınamadı. Konum iznini açıp tekrar dene.' : 'Konumun durak alanının dışında görünüyor. Durağa dönüp tekrar dene.' });
+    mine.ver = 0; mine.obj = []; mine.out = 0; dkLog(st, dkPl(U.id) + ' konumunu doğruladı'); save(); dkPush(st); return R();
+  }
+  if (p === '/api/durak/invite') {
+    if (limited('di' + U.id, 20, 3600000)) return J(res, 429, { error: 'Çok fazla kod oluşturuldu.' });
+    st.inv = st.inv.filter(i => !i.used && i.exp > t && i.by !== U.id);
+    const active = new Set(); for (const x of Object.values(db.duraks)) for (const i of x.inv) if (!i.used && i.exp > t) active.add(i.code);
+    let c; do { c = String(crypto.randomInt(100000, 1000000)); } while (active.has(c));
+    st.inv.push({ code: c, by: U.id, at: t, exp: t + 10 * DK_MIN, used: false }); save(); return R();
+  }
+  if (p === '/api/durak/rules') {
+    if (st.founder !== U.id) return J(res, 403, { error: 'Kuralları yalnızca kurucu değiştirir.' });
+    if (b.center) { const ps = dkPosOf(U.id, b); if (!ps) return J(res, 400, { error: 'Konumun alınamadı. Durağın ortasında konum iznini açıp tekrar dene.' }); st.lat = ps.lat; st.lng = ps.lng; for (const e of st.q) e.out = 0; dkLog(st, 'Durak alanı ' + dkName(U.id) + ' tarafından yeniden konumlandı'); }
+    else if (b.name) { const n2 = clean(b.name, 30); if (n2.length < 3) return J(res, 400, { error: 'Durak adı en az 3 harf olmalı.' }); st.name = n2; for (const k of dkMembers(st)) db.users[k].durak = n2; dkLog(st, 'Durağın adı “' + n2 + '” oldu'); }
+    else { const L = DK_LIST[b.key]; if (!L) return J(res, 400, { error: 'Geçersiz kural.' }); const ix = Math.max(0, Math.min(L.length - 1, L.indexOf(st[b.key]) + (+b.dir > 0 ? 1 : -1))); st[b.key] = L[ix];
+      dkLog(st, { radius: 'Durak alanı ' + st.radius + ' m', tol: 'Dışarıda bekleme ' + st.tol + ' dk', thr: 'İtiraz eşiği ' + st.thr + ' şoför' }[b.key] + ' oldu'); }
+    save(); dkPush(st); return R();
+  }
+  if (p === '/api/durak/quit') { dkQuit(U.id); U.durak = ''; save(); return R(); }
+  return J(res, 404, { error: 'Bulunamadı.' });
+}
+// Doğrulama süresi ve dışarıda kalma denetimi
+setInterval(() => { const t = now(); let ch = false; for (const st of Object.values(dkDb())) for (const e of st.q.slice()) {
+  if (e.ver && t > e.ver) { e.ver = 0; dkRemove(st, e.uid, 'konumunu doğrulamadı, sıradan düştü'); send(e.uid, 'info', { text: 'Konumunu doğrulamadığın için sıran düştü.' }); ch = true; continue; }
+  if (e.out) { const ins = dkIn(st, e.uid); if (ins === true) { e.out = 0; dkPush(st); continue; } if (t - e.out > st.tol * DK_MIN) { dkRemove(st, e.uid, st.tol + ' dk durak dışında kaldı, sıradan düştü'); send(e.uid, 'info', { text: 'Durak dışında ' + st.tol + ' dk kaldığın için sıran düştü.' }); ch = true; } }
+  for (const st2 of [st]) st2.inv = st2.inv.filter(i => !i.used && i.exp > t - 3600000);
+} if (ch) save(); }, 5000).unref();
 // ---------- Google Places (adres önerisi) ----------
 // Anahtar yalnızca sunucuda durur. Yazılan metin (semt) Google'a gider, kullanıcı bilgisi gitmez.
 const GKEY = process.env.GOOGLE_MAPS_KEY || '', PLACES_MAX = +process.env.PLACES_DAILY_MAX || 3000; let plDay = '', plN = 0;
@@ -351,7 +460,7 @@ async function api(req, res, p, url) {
     for (const k in db.sessions) if (db.sessions[k].uid === U.id) delete db.sessions[k];
     for (const t of Object.values(db.transfers)) if (t.a === U.id || t.b === U.id) { t.aLat = null; t.aLng = null; t.adres = ''; }
     for (const r of db.reports) if (r.uid === U.id) { r.name = 'Silinen kullanıcı'; r.phone = ''; }
-    delete upos[U.id]; for (const k in (db.roomMem || {})) db.roomMem[k] = db.roomMem[k].filter(x => x !== U.id);
+    dkQuit(U.id, 'hesabını sildi'); delete upos[U.id]; for (const k in (db.roomMem || {})) db.roomMem[k] = db.roomMem[k].filter(x => x !== U.id);
     for (const k in db.rooms) db.rooms[k] = db.rooms[k].filter(x => x.uid !== U.id);
     for (const i of db.ilan) { if (i.uid === U.id) { i.status = 'closed'; i.lat = null; i.lng = null; } else if (i.ilgi) i.ilgi = i.ilgi.filter(x => x !== U.id); }
     delete db.support[U.id]; delete db.users[U.id]; save();
@@ -371,8 +480,9 @@ async function api(req, res, p, url) {
   if (PANO && M === 'POST' && p === '/api/pos') {
     const pb = JSON.parse((await body(req, 1000)).toString() || '{}'), la = +pb.lat, ln = +pb.lng;
     if (!(isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln))) return J(res, 400, { error: 'Konum geçersiz.' });
-    if (!U.avail) { delete upos[U.id]; return J(res, 200, { ok: 1 }); }
     if (limited('ps' + U.id, 30, 60000)) return J(res, 429, { error: 'Çok sık.' });
+    if (dkOf(U.id) && !(+pb.acc > 150)) { dpos[U.id] = { lat: la, lng: ln, ts: now() }; dkPosChanged(U.id); }
+    if (!U.avail) { delete upos[U.id]; return J(res, 200, { ok: 1 }); }
     upos[U.id] = { lat: la, lng: ln, ts: now() }; return J(res, 200, { ok: 1 });
   }
   if (PANO && /^\/api\/(transfer|loc|lic|card)(\/|$)/.test(p)) return J(res, 404, { error: 'Bu sürümde yok.' });
@@ -385,6 +495,7 @@ async function api(req, res, p, url) {
     let f; try { f = fs.readFileSync(path.join(VDIR, vmm[1] + '.' + (VEXT[v.mime] || 'webm'))); } catch (e) { return J(res, 404, { error: 'Ses bulunamadı.' }); }
     res.writeHead(200, { 'content-type': v.mime, 'content-length': f.length, 'cache-control': 'private, max-age=86400' }); return res.end(f);
   }
+  if (PANO && (p === '/api/durak' || p.startsWith('/api/durak/'))) return await durakApi(req, res, p, M, U);
   if (PANO && (p === '/api/rooms' || p.startsWith('/api/room/'))) return await roomApi(req, res, p, M, U);
   if (PANO && (p === '/api/ilan' || p.startsWith('/api/ilan/') || p.startsWith('/api/places/'))) return await ilanApi(req, res, p, M, U);
   // belge yükleme

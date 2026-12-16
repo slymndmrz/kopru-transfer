@@ -82,3 +82,10 @@ Kullanıcı telefonunu yazar, kodu **SMS** veya **e-posta** ile alır, 6 haneli 
 - Adres önerisi (isteğe bağlı): `GOOGLE_MAPS_KEY` (Google Cloud'da yalnızca **Places API (New)** açık, anahtar yalnızca bu API ile kısıtlı). `PLACES_DAILY_MAX` günlük üst sınırdır (varsayılan 3000 istek); dolunca öneri kapanır, yazılan semt yine gider. Google Cloud'da ayrıca günlük kota koyun. Anahtar yoksa yerel semt listesi kullanılır.
 - 5651 trafik kaydı: `DATA_DIR/trafik/` altında günlük dosyalar, 1 yıl saklanır (`TRAFFIC_DAYS`, 365–730). Kalıcı disk şarttır. Yönetici panelinden gün gün indirilebilir.
 - Anahtarları siz Render panelinde girersiniz.
+
+
+## Durak sırası (Durak sekmesi)
+- Durak kurulurken kurucunun o anki konumu durağın merkezi olur (alan 30–150 m). Kurucu merkezi sonradan taşıyabilir.
+- Durağa yalnızca davetle girilir: 6 haneli kod veya QR (`/?durak=KOD` bağlantısı, telefon kamerasıyla okutulur). Kod 10 dk geçerli, tek kullanımlık.
+- Sıra alma, itiraz ve konum doğrulama o anki konumla yapılır; konum bellekte en fazla 2 dk tutulur. Doğruluğu 150 m'den kötü konumlar yok sayılır.
+- Konumu bilinmeyen şoför (ekranı kapalı telefon) cezalandırılmaz; yalnızca durak dışında olduğu görülen şoför, tolerans süresi (1–10 dk) aşılınca sıradan düşer. İtiraz eşiği dolarsa 60 sn içinde konum doğrulaması istenir.
