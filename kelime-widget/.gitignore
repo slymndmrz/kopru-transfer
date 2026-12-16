@@ -1,0 +1,5 @@
+# Checker output; only the widget source is tracked
+*
+!.gitignore
+!widget.js
+!widget.json
