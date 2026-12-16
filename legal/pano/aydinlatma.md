@@ -1,0 +1,88 @@
+# Kişisel Verilerin Korunması Aydınlatma Metni
+
+Sürüm: {{SURUM}}
+
+Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, {{ADI}} uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini anlatır. Bu metin bir onay metni değildir, yalnızca bilgilendirmedir.
+
+## 1. Veri sorumlusu
+
+- Veri sorumlusu: {{SORUMLU}}
+- Adres: {{ADRES}}
+- E-posta: {{EPOSTA}}
+- Destek e-postası: {{DESTEK}}
+
+## 2. Uygulama nedir?
+
+{{ADI}}, lisanslı taksicilerin birbirine "devir ilanı" bıraktığı bir bilgi paylaşım panosudur. Bir taksici, bulunduğu yakadaki yolcusunu karşı yakadaki bir meslektaşına devretmek istediğinde ilan verir, başka taksiciler “ilgileniyorum” der. Uygulama yolcu taşımaz, yolcu ilansı almaz, yolcu eşleştirmez, ücret toplamaz veya hesaplamaz. Yolcuların hiçbir bilgisi uygulamada toplanmaz.
+
+## 3. İşlenen kişisel veriler
+
+- **Kimlik:** ad, soyad.
+- **İletişim:** cep telefonu numarası ve isteğe bağlı e-posta adresi.
+- **Giriş bilgisi:** seçtiğiniz şifre, tek yönlü şifrelenmiş (hash) olarak saklanır, kendisi saklanmaz.
+- **Meslek bilgisi:** taksi plakası (taksici değilseniz boş bırakabilirsiniz), durak adı (isteğe bağlı), kurduğunuz odanın adı.
+- **Sesli mesajlar:** “Basılı tut ve konuş” düğmesine bastığınızda mikrofon yalnızca o sırada açılır. Sesiniz odadaki üyelere veya ilandaki karşı taksiciye canlı iletilir ve aynı zamanda sesli mesaj olarak kaydedilir. Sesli mesajı yalnızca o odanın üyeleri veya o ilannın iki tarafı dinleyebilir. **Sesli mesajlar 48 saat sonra otomatik silinir.**
+- **Oda mesajları:** sohbet odalarına yazdığınız mesajlar adınız ve plakanızla birlikte odadaki üyelere gösterilir. Mesajlar 48 saat sonra silinir. Bildirilen mesajlar yönetim tarafından incelenir.
+- **İlan bilgisi:** verdiğiniz ilanın yönü (Anadolu/Avrupa), semti, zamanı ve durumu.
+- **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum iznini reddederseniz ilanlar sizde en son halkada görünür ve ilannız konumsuz gider.
+- **Destek ve şikâyet:** yönetime yazdığınız mesajlar.
+- **Acil durum bildirimi:** "ACİL" düğmesine basarsanız adınız, plakanız, telefonunuz ve (izin verirseniz) o anki konumunuz yönetime iletilir.
+- **Teknik kayıt:** IP adresi, oturum bilgisi, cihaz ve tarayıcı bilgisi, metinleri okuduğunuza dair onay kaydı (tarih, sürüm).
+
+- **Trafik bilgisi (5651 sayılı Kanun):** Uygulamaya yaptığınız her bağlantının IP adresi, tarih ve saati, istenen adres, işlem türü ve sonucu kaydedilir. Bu kayıt yer sağlayıcı olarak kanunen tutulur, içerik (mesaj veya ses) içermez.
+
+Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanmaz. Ses yalnızca sizin gönderdiğiniz sesli mesajlar olarak, 48 saat saklanır.
+
+## 4. Verilerin işlenme amaçları
+
+- Üyeliğinizi oluşturmak ve hesabınızı yönetmek.
+- Devir ilanlarını panoda göstermek ve ilgilenip arayan taksiciye ilan sahibinin iletişim bilgisini ulaştırmak.
+- Destek taleplerinizi ve şikâyetleri yanıtlamak.
+- Uygulamanın güvenliğini sağlamak, kötüye kullanımı önlemek.
+- Hukuki yükümlülüklerimizi yerine getirmek.
+
+## 5. Hukuki sebepler
+
+- Kullanım koşullarından doğan hizmetin kurulması ve yerine getirilmesi (KVKK m.5/2-c).
+- Hukuki yükümlülüğün yerine getirilmesi (KVKK m.5/2-ç), özellikle 5651 sayılı Kanun kapsamında trafik bilgisinin saklanması.
+- Uygulamanın güvenliği ve kötüye kullanımın önlenmesi gibi meşru menfaatlerimiz (KVKK m.5/2-f).
+
+## 6. Verilerin aktarıldığı taraflar
+
+- **İlgilenen taksici veya ilanınızla ilgilenenler:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
+- **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, durağı, ilanın yönü ve semti panoda görünür. Telefon numarası görünmez.
+- **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9'da öngörülen uygun güvenceler çerçevesinde yapılır.
+- **Adres önerisi (Google LLC, ABD):** "Semt veya yer" kutusuna yazdığınız metin, size yer önerisi göstermek için sunucumuz üzerinden Google Places hizmetine gönderilir. Bu sırada adınız, telefonunuz, konumunuz veya hesap bilgileriniz gönderilmez. Kutuya yolcuya ait bilgi yazmayın. Bu aktarım KVKK m.9'da öngörülen güvenceler çerçevesinde yapılır.
+- **Yetkili kamu kurumları:** mevzuatın gerektirdiği hallerde, talep üzerine.
+
+Verileriniz reklam amacıyla üçüncü kişilere satılmaz veya paylaşılmaz.
+
+## 7. Toplama yöntemi
+
+Verileriniz uygulama üzerinden, sizin girdiğiniz bilgiler ve cihazınızın izin verdiğiniz sensörleri (konum, mikrofon) aracılığıyla otomatik yolla toplanır.
+
+## 8. Saklama süresi
+
+- Hesap bilgileriniz, hesabınız açık kaldığı sürece saklanır. Hesabınızı sildiğinizde bunlar silinir.
+- Yakınlık konumu bellekte en çok 5 dakika tutulur ve saklanmaz. İlan kayıtları (yön, semt, zaman), konum bilgisi silinerek ve kişiyi belirleyemeyecek şekilde saklanabilir. Konum, ilan kapanınca silinir.
+- Destek mesajları hesabınızla birlikte silinir.
+- Trafik bilgisi (IP, tarih-saat, işlem) 5651 sayılı Kanun gereği 1 yıl saklanır, sonra otomatik silinir. Bu kayıtlar değiştirilemeyecek şekilde tutulur ve yalnızca yetkili kurumların talebiyle paylaşılır.
+- Hukuken saklanması gereken diğer veriler, ilgili süre boyunca saklanır.
+
+## 9. Haklarınız (KVKK m.11)
+
+Veri sorumlusuna başvurarak şunları talep edebilirsiniz:
+
+- Verilerinizin işlenip işlenmediğini öğrenme ve bilgi isteme.
+- İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenme.
+- Verilerin aktarıldığı kişileri öğrenme.
+- Eksik veya yanlış işlenmiş verilerin düzeltilmesini isteme.
+- Verilerin silinmesini veya yok edilmesini isteme.
+- İşleme sonucunda aleyhinize bir sonuç çıkmasına itiraz etme.
+- Kanuna aykırı işleme nedeniyle zarara uğrarsanız zararın giderilmesini talep etme.
+
+Başvurunuzu {{EPOSTA}} adresine yazılı olarak yapabilirsiniz. Başvurunuz en geç otuz gün içinde sonuçlandırılır. Uygulama içinden "Profil" bölümünde hesabınızı kendiniz de silebilirsiniz.
+
+## 10. Veri güvenliği
+
+Verileriniz şifreli bağlantı (HTTPS) üzerinden iletilir, yönetim paneline erişim şifre ile sınırlıdır ve yalnızca yetkili kişiler verilere erişebilir.
