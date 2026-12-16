@@ -197,12 +197,12 @@ function dkPl(uid) { const u = db.users[uid]; return u ? (u.plaka || u.name) : '
 function dkPosOf(uid, b) { const la = b && +b.lat, ln = b && +b.lng; if (b && !(+b.acc > 150) && isFinite(la) && isFinite(ln) && (la || ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) { dpos[uid] = { lat: la, lng: ln, ts: now() }; } const p = dpos[uid]; return p && now() - p.ts < DK_FRESH ? p : null; }
 // true: içeride, false: kesin dışarıda, null: bilinmiyor
 function dkIn(st, uid, b) { const p = dkPosOf(uid, b); if (!p) return null; return hav(st.lat, st.lng, p.lat, p.lng) * 1000 <= st.radius; }
-function dkPush(st, prevHead) { for (const k of dkMembers(st)) send(k, 'durak', {}); const h = st.q[0] && st.q[0].uid; if (h && h !== prevHead) send(h, 'info', { text: 'Sıra sende. Yolcu seni bekliyor.' }); }
+function dkPush(st, prevHead) { for (const k of dkMembers(st)) send(k, 'durak', {}); const h = st.q[0] && st.q[0].uid; if (h && h !== prevHead) send(h, 'info', { text: 'Sıra sende. Yolcu seni bekliyor.', snd: 'sira' }); }
 function dkRemove(st, uid, why) { const prev = st.q[0] && st.q[0].uid, i = st.q.findIndex(e => e.uid === uid); if (i < 0) return; st.q.splice(i, 1); if (why) dkLog(st, dkPl(uid) + ' ' + why); st.q.forEach(e => { e.obj = e.obj.filter(x => x !== uid); }); dkPush(st, prev); }
 function dkQuit(uid, why) { const st = dkOf(uid); if (!st) return; dkRemove(st, uid, null); delete db.dmem[uid]; delete dpos[uid]; dkLog(st, dkName(uid) + ' ' + (why || 'duraktan ayrıldı'));
   if (st.founder === uid) { const nx = dkMembers(st)[0]; if (nx) { st.founder = nx; db.dmem[nx].role = 'kurucu'; dkLog(st, dkName(nx) + ' yeni kurucu'); } }
   if (!dkMembers(st).length) delete db.duraks[st.id]; else dkPush(st); }
-function dkVerifyStart(st, e) { e.ver = now() + 60000; dkLog(st, dkPl(e.uid) + ' için konum doğrulaması istendi'); send(e.uid, 'info', { text: e.obj.length + ' şoför durakta olmadığını bildirdi. 60 sn içinde konumunu doğrula.' }); }
+function dkVerifyStart(st, e) { e.ver = now() + 60000; dkLog(st, dkPl(e.uid) + ' için konum doğrulaması istendi'); send(e.uid, 'info', { text: e.obj.length + ' şoför durakta olmadığını bildirdi. 60 sn içinde konumunu doğrula.', snd: 'sira' }); }
 function dkPosChanged(uid) { const st = dkOf(uid); if (!st) return; const e = st.q.find(x => x.uid === uid); if (!e) return; const ins = dkIn(st, uid);
   if (ins === false) { if (!e.out) { e.out = now(); dkPush(st); } } else if (ins === true && e.out) { e.out = 0; dkPush(st); } }
 function dkView(uid) {

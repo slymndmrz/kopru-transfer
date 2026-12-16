@@ -73,7 +73,10 @@ function tone(f, t0, d, vol, type) { if (!ctx()) return; var o = ac.createOscill
 // Telifsiz: bu iki kısa melodi bu uygulama için üretildi, hazır bir parça kullanılmadı.
 var MEL = { ring: { len: 3.4, vol: 0.13, type: 'sine', n: [[523.25, 0, .26], [659.25, .3, .26], [783.99, .6, .26], [1046.5, .9, .6]] },
   call: { len: 4, vol: 0.3, type: 'sine', n: [[784, 0, .5], [1568, 0, .5], [988, .35, .5], [1976, .35, .5], [1175, .7, .5], [2349, .7, .5], [1568, 1.05, .9], [3136, 1.05, .9], [784, 2, .5], [1568, 2, .5], [988, 2.35, .5], [1976, 2.35, .5], [1175, 2.7, .5], [2349, 2.7, .5], [1568, 3.05, .9], [3136, 3.05, .9]] },
-  taken: { len: 0, vol: 0.28, type: 'sine', n: [[523.25, 0, .18], [659.25, .15, .18], [783.99, .3, .18], [1046.5, .45, .7], [2093, .45, .5]] } };
+  taken: { len: 0, vol: 0.28, type: 'sine', n: [[523.25, 0, .18], [659.25, .15, .18], [783.99, .3, .18], [1046.5, .45, .7], [2093, .45, .5]] },
+  // Mesaj: "Tık tık" · Durak sıra sende: "Alarm" (iki kez çalar). Sahibin ses seçimi, 17.12.2026.
+  msg: { len: 0, vol: 0.3, type: 'triangle', n: [[1500, 0, .06], [1500, .13, .06]] },
+  sira: { len: 0, vol: 0.12, type: 'square', n: [[880, 0, .16], [660, .18, .16], [880, .36, .16], [660, .54, .16], [880, .72, .16], [660, .9, .16], [880, 1.5, .16], [660, 1.68, .16], [880, 1.86, .16], [660, 2.04, .16], [880, 2.22, .16], [660, 2.4, .16]] } };
 var snd = { on: localStorage.getItem('snd') !== '0', cur: null, t: null };
 function stopMel() { clearTimeout(snd.t); snd.cur = null; vib(0); }
 function melody(name) { if (snd.cur === name) return; stopMel(); if (!name || !snd.on) return; snd.cur = name; var m = MEL[name]; (function play() { if (snd.cur !== name) return; m.n.forEach(function (x) { tone(x[0], x[1], x[2], m.vol, m.type); }); if (name === 'call') vib([600, 150, 600, 150, 600, 150, 600, 150, 600, 150, 600]); snd.t = setTimeout(play, m.len * 1000); })(); }
@@ -418,7 +421,7 @@ var A = {
 var VARD = ['Sabahçı', 'Akşamcı', 'Tam gün'];
 S.dk = null; S.dkSig = ''; S.dkCode = ''; S.dkVard = 'Tam gün'; S.dkName = ''; S.dkRad = 60; S.dkObjAsk = ''; S.dkQuitAsk = false; S.dkVerifyAt = 0;
 function dkSet(d) { if (!d) return; S.dkVerifyAt = d.verify ? Date.now() + d.verify.left : 0; var c = JSON.parse(JSON.stringify(d)); if (c.verify) c.verify.left = 0; S.dk = d; S.dkSig = JSON.stringify(c); }
-function dkLoad() { return api('GET', '/durak').then(function (j) { if (j.error || !j.durak) return; var was = S.dk && S.dk.verify, fresh = !S.dk || !S.dk.member; dkSet(j.durak); if (S.dk.member && fresh) posTick(true); if (!was && S.dk.verify) { vib([400, 150, 400]); beep(); } draw(); }); }
+function dkLoad() { return api('GET', '/durak').then(function (j) { if (j.error || !j.durak) return; var was = S.dk && S.dk.verify, fresh = !S.dk || !S.dk.member; dkSet(j.durak); if (S.dk.member && fresh) posTick(true); if (!was && S.dk.verify) { vib([400, 150, 400]); chime('sira'); } draw(); }); }
 // Sıra alma, itiraz, doğrulama ve durak kurma o anki konumla yapılır.
 function dkGeo(cb) { if (!navigator.geolocation || !window.isSecureContext) { cb({}); return; } navigator.geolocation.getCurrentPosition(function (p) { S.pos = { la: p.coords.latitude, ln: p.coords.longitude, t: Date.now() }; cb({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy || 0) }); }, function () { cb(S.pos && Date.now() - S.pos.t < 60000 ? { lat: S.pos.la, lng: S.pos.ln } : {}); }, { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }); }
 function dkPostGeo(p, b, ok) { return new Promise(function (r) { dkGeo(function (g) { r(dkPost(p, Object.assign({}, b || {}, g), ok)); }); }); }
@@ -565,7 +568,7 @@ function connect() {
   es.addEventListener('me', function (e) { var m = JSON.parse(e.data); var was = S.me && S.me.status; S.me = m; if (was !== 'approved' && m.status === 'approved') { toast('Hesabınız onaylandı'); vib(200); boot2(); } draw(); });
   es.addEventListener('call', function (e) { var c = JSON.parse(e.data); if (S.tr || !S.me || !S.me.avail) return; c.exp = Date.now() + c.ttl; c.total = c.ttl; S.call = c; vib([300, 120, 300, 120, 300]); draw(true); });
   es.addEventListener('callEnd', function (e) { var d = JSON.parse(e.data); if (S.call && S.call.id === d.id) { S.call = null; if (d.taken) toast('Çağrıyı başka taksici aldı'); draw(true); } });
-  es.addEventListener('msg', function (e) { var d = JSON.parse(e.data); toast(d.from + ': ' + d.text); vib([200, 100, 200]); beep(); });
+  es.addEventListener('msg', function (e) { var d = JSON.parse(e.data); toast(d.from + ': ' + d.text); vib([200, 100, 200]); chime('msg'); });
   es.addEventListener('support', function (e) { var d = JSON.parse(e.data); S.sup.push({ f: 'a', t: d.t, ts: d.ts }); if (screen() === 'destek') { chatDraw(); api('GET', '/support'); } else { S.supUnread++; toast('Yönetimden mesaj: ' + d.t.slice(0, 60)); draw(true); } vib(200); beep(); });
   es.addEventListener('voice', function (e) { var d = JSON.parse(e.data); playVoice(d); });
   es.addEventListener('cvoice', function (e) { var d = JSON.parse(e.data); playVoice(d); if (!d.voice) return; if (S.nav === 'msg:' + d.id) { S.cm = (S.cm || []).concat([{ mine: false, voice: d.voice, ts: d.ts }]); cmDraw(); } else { S.cu = S.cu || {}; S.cu[d.id] = (S.cu[d.id] || 0) + 1; draw(true); } });
@@ -576,8 +579,8 @@ function connect() {
     if (d.del) { if (S.rm.id === d.room) { S.rm.msgs = S.rm.msgs.filter(function (m) { return m.id !== d.del; }); roomDraw(); } return; }
     if (r) { r.last = d.msg.ts; r.n++; }
     if (S.nav === 'oda:' + d.room) { S.rm.msgs.push(d.msg); seen(d.room); roomDraw(); } else if (d.msg.uid !== (S.me && S.me.id)) { if (S.nav === 'odalar' || S.nav === 'home') draw(true); } });
-  es.addEventListener('pano', function (e) { var d = JSON.parse(e.data); if (d.kind === 'new') { toast('Yeni devir ilanı' + (d.semt ? ': ' + d.semt : '')); vib([400, 150, 400, 150, 400]); beep(); } else if (d.kind === 'alindi') { toast(d.by + ' ilanınızı aldı'); vib([300, 120, 300, 120, 500]); chime('taken'); } else if (d.kind === 'msg') { if (S.nav === 'msg:' + d.id) { S.cm = (S.cm || []).concat([{ mine: false, text: d.text, ts: d.ts }]); cmDraw(); vib(120); chime('taken'); } else { S.cu = S.cu || {}; S.cu[d.id] = (S.cu[d.id] || 0) + 1; toast(d.from + ': ' + d.text); vib([200, 100, 200]); beep(); draw(true); } } else if (d.kind === 'expired') { toast('Kimse almadı, tekrar gönderin'); vib([200, 100, 200]); } else if (d.kind === 'closed') { toast('İlan kapatıldı'); } else if (d.kind === 'ilgi') { toast(d.by + ' ilanınızla ilgileniyor'); vib([300, 120, 300]); beep(); } panoLoad(); });
-  es.addEventListener('info', function (e) { toast(JSON.parse(e.data).text); vib(200); });
+  es.addEventListener('pano', function (e) { var d = JSON.parse(e.data); if (d.kind === 'new') { toast('Yeni devir ilanı' + (d.semt ? ': ' + d.semt : '')); vib([400, 150, 400, 150, 400]); beep(); } else if (d.kind === 'alindi') { toast(d.by + ' ilanınızı aldı'); vib([300, 120, 300, 120, 500]); chime('taken'); } else if (d.kind === 'msg') { if (S.nav === 'msg:' + d.id) { S.cm = (S.cm || []).concat([{ mine: false, text: d.text, ts: d.ts }]); cmDraw(); vib(120); chime('msg'); } else { S.cu = S.cu || {}; S.cu[d.id] = (S.cu[d.id] || 0) + 1; toast(d.from + ': ' + d.text); vib([200, 100, 200]); chime('msg'); draw(true); } } else if (d.kind === 'expired') { toast('Kimse almadı, tekrar gönderin'); vib([200, 100, 200]); } else if (d.kind === 'closed') { toast('İlan kapatıldı'); } else if (d.kind === 'ilgi') { toast(d.by + ' ilanınızla ilgileniyor'); vib([300, 120, 300]); beep(); } panoLoad(); });
+  es.addEventListener('info', function (e) { var d = JSON.parse(e.data); toast(d.text); if (d.snd === 'sira') { vib([500, 150, 500, 150, 500]); chime('sira'); } else vib(200); });
   es.addEventListener('pos', function () { /* karşı tarafın canlı konumu: ETA için sunucudan gelir */ });
 }
 // ---------- konum ----------
