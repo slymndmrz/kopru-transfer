@@ -8,7 +8,7 @@
 2. Ana ekranda üstteki kartınıza dokunarak "Profil"i açın.
 3. "Hesabımı sil" düğmesine basın ve onaylayın.
 
-Açık bir ilanınız veya ilgilendiğiniz ilanlardaki kaydınız silinir.
+Açık bir ilanınız veya kabul ettiğiniz ilanlardaki kaydınız silinir.
 
 ## Uygulamaya giremiyorsanız
 

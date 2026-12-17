@@ -23,7 +23,7 @@ Belge görüntüsü, yolcu adresi, tutar ve mesafe toplanmaz.
 
 ## Bilgilerinizi kimlerle paylaşırız
 
-- İlgilenen taksici veya ilanınızla ilgilenenleryle: ad, plaka, durak, telefon ve ilan konumu (ilan veren eklediyse).
+- İlanını kabul ettiğiniz taksici veya ilanınızı kabul eden taksiciyle: ad, plaka, durak, telefon ve ilan konumu (ilan veren eklediyse).
 - Google ile: "Semt veya yer" kutusuna yazdığınız metin, yer önerisi için Google Places'e gönderilir. Kimlik ve konum bilginiz gönderilmez.
 - Sunucu hizmeti sağlayıcımızla: {{BARINDIRMA}} ({{BARINDIRMA_ULKE}}).
 - Yasal zorunluluk halinde yetkili kurumlarla. Bağlantı kayıtları (IP, tarih-saat) 5651 sayılı Kanun gereği 1 yıl saklanır ve yalnızca yetkili makamların talebiyle verilir.

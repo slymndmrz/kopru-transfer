@@ -37,7 +37,7 @@ Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanma
 ## 4. Verilerin işlenme amaçları
 
 - Üyeliğinizi oluşturmak ve hesabınızı yönetmek.
-- Devir ilanlarını panoda göstermek ve ilgilenip arayan taksiciye ilan sahibinin iletişim bilgisini ulaştırmak.
+- Devir ilanlarını yakındaki taksicilere göstermek ve ilanı kabul eden taksici ile ilan sahibinin birbirine ulaşmasını sağlamak.
 - Destek taleplerinizi ve şikâyetleri yanıtlamak.
 - Uygulamanın güvenliğini sağlamak, kötüye kullanımı önlemek.
 - Hukuki yükümlülüklerimizi yerine getirmek.
@@ -50,7 +50,7 @@ Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanma
 
 ## 6. Verilerin aktarıldığı taraflar
 
-- **İlgilenen taksici veya ilanınızla ilgilenenler:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
+- **İlanını kabul ettiğiniz taksici veya ilanınızı kabul eden taksici:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
 - **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, durağı, ilanın yönü ve semti panoda görünür. Telefon numarası görünmez.
 - **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9'da öngörülen uygun güvenceler çerçevesinde yapılır.
 - **Adres önerisi (Google LLC, ABD):** "Semt veya yer" kutusuna yazdığınız metin, size yer önerisi göstermek için sunucumuz üzerinden Google Places hizmetine gönderilir. Bu sırada adınız, telefonunuz, konumunuz veya hesap bilgileriniz gönderilmez. Kutuya yolcuya ait bilgi yazmayın. Bu aktarım KVKK m.9'da öngörülen güvenceler çerçevesinde yapılır.
