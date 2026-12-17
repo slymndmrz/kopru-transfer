@@ -20,7 +20,7 @@ const PANO = process.env.APP_MODE === 'pano'; // devir panosu: eşleştirme, ça
 const BRAND = { name: process.env.APP_NAME || (PANO ? 'Taksi Transfer' : 'Köprü Transfer'), short: process.env.APP_SHORT || (process.env.APP_NAME || (PANO ? 'Taksi' : 'Köprü')).split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
 const BRAND_DIR = path.join(DATA, 'brand');
 const brandSub = t => t.replace(/Köprü Transfer/g, BRAND.name);
-const LEGAL_V = '2026-12-13';
+const LEGAL_V = '2026-12-17';
 const LEGAL_VARS = { ADI: BRAND.name, SURUM: LEGAL_V, SORUMLU: process.env.CONTROLLER_NAME || '[VERİ SORUMLUSU ADI SOYADI]', ADRES: process.env.CONTROLLER_ADDR || '[ADRES]', EPOSTA: process.env.CONTROLLER_EMAIL || '[E-POSTA]', TEL: process.env.SUPPORT_PHONE || '', DESTEK: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '[DESTEK E-POSTASI]', BARINDIRMA: process.env.HOST_NAME || '[BARINDIRMA SAĞLAYICISI]', BARINDIRMA_ULKE: process.env.HOST_COUNTRY || '[ÜLKE]' };
 const LEGAL = { aydinlatma: 'Aydınlatma Metni', 'acik-riza': 'Açık Rıza Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
 const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));

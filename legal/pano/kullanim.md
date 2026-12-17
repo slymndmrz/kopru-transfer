@@ -8,39 +8,51 @@ Bu koşullar, {{ADI}} uygulamasını kullanan taksici ve katiplerle {{SORUMLU}} 
 
 {{ADI}} bir bilgi paylaşım panosudur. Yolcu taşımaz, yolcu çağrısı almaz, yolcu eşleştirmez, taksi işletmez ve ücret toplamaz. Panoya bırakılan ilanlar yalnızca bir taksicinin başka bir taksiciye duyurusudur. Yolcunun taşınması, ücreti ve sorumluluğu ilgili taksicilere aittir ve ilgili mevzuata (İBB Taksi Taşımacılığı Yönergesi, UKOME kararları ve diğer mevzuat) tabidir. Uygulama bu mevzuata aykırı bir davranışı teşvik etmez veya meşrulaştırmaz.
 
+Uygulama yolcu reddinin aracı değildir. Amacı, yolculuğu kendisi sürdüremeyen veya sürdürmemesi gereken taksicinin yolcusunun, reddedilmeden ve mağdur olmadan, başka bir lisanslı taksiyle yoluna devam etmesini sağlamaktır.
+
 ## 2. Üyelik
 
 - Uygulama taksicilere ve çevre meslek çalışanlarına (katip, durak görevlisi vb.) yöneliktir. Kayıt sırasında verdiğiniz telefon ve plaka bilgisinin doğru olması sizin sorumluluğunuzdadır. Yönetici, kötüye kullanım veya yanlış bilgi tespit ederse hesabı askıya alabilir veya kapatabilir. Uygulama telefonunuzu SMS ile doğrulamaz, şifrenizi başkasıyla paylaşmayın.
 - Verdiğiniz bilgilerin doğru olması gerekir. Hesabınız yalnızca size aittir, başkasına devredilemez.
 - 18 yaşından küçükler üye olamaz.
 
-## 3. Kurallar
+## 3. Devir kuralları
+
+Devir ilanı veren ve devralan her taksici aşağıdaki kurallara uymayı kabul eder.
+
+- **Yolcu reddedilemez.** Taksici yolcuyu almaktan kaçınamaz. Devir, yolcuyu reddetmenin yerine geçmez; kısa mesafe gibi nedenlerle yolcu seçmek için kullanılamaz.
+- **Önce sürüş güvenliği.** Yorgun, aç, rahatsız, ilaç etkisinde veya acil ihtiyacı (tuvalet, baş dönmesi gibi) olan şoförün yola devam etmesi kendisini, yolcuyu ve trafikteki herkesi tehlikeye atar. Böyle bir durumda yolculuğu zorla sürdürmek yerine yolcuyu güvenle başka bir taksiye devretmek, yolcu için de daha güvenlidir. Devir için meşru durumlara örnekler: ani sağlık sorunu, mola veya yemek ihtiyacı, yorgunluk, vardiya bitişi, araç arızası, uzun bir yolculuğu güvenle tamamlayamayacak olmak.
+- **Yolcunun bilgisi ve rızası şarttır.** Yolcuya devrin nedeni ve yeni taksinin ne zaman geleceği anlatılır. Yolcu kabul etmezse devir yapılmaz ve taksici yolculuğu mevzuata uygun şekilde sürdürür ya da yolcunun istediği başka bir çözümü sağlar.
+- **Yolcu fazladan ödemez.** Devir yolcuya ek ücret çıkarmamalıdır. Devir mümkünse taksimetre açılmadan yapılır. Taksimetre açıldıysa taksiciler, yolcunun toplamda tek bir yolculuktan fazlasını ödememesini sağlar.
+- **Yolcu yolda bırakılmaz.** Devreden taksici, devralan taksi gelene kadar yolcuyu güvenli bir yerde bekletir ve yolcunun devralan taksiye binmesini görür. Yolcu bekletilmeden devralınamıyorsa devir yapılmaz.
+- **Devralan taksici yolculuğu kurallara uygun tamamlar.** Taksimetreyi açar, yolcuyu istediği yere en kısa veya yolcunun istediği yoldan götürür.
+- **Doğru bilgi.** İlan ve kabul işlemlerinde doğru bilgi verin. Sahte ilan vermeyin, kabul ettiğiniz ilana gidin.
+
+## 4. Genel kurallar
 
 - Yolcunun hiçbir kişisel bilgisini (ad, telefon, adres, kimlik) uygulamaya yazmayın.
-- Yolcuyu başka bir araca devretmeden önce yolcunun bilgisi ve rızası olmalı, yolcu mağdur edilmemelidir. Yolcuyu yarı yolda bırakmak veya yolcu seçmek mevzuata aykırı olabilir ve sorumluluğu size aittir.
-- İlan ve ilgilenme işlemlerinde doğru bilgi verin. Başkasını yanıltacak, sahte ilan vermeyin.
 - Karşı tarafa saygılı davranın, uygulamayı kötüye kullanmayın.
 - Herkes oda kurabilir. 24 saat mesaj yazılmayan oda kendiliğinden silinir. Kalıcı odaları yalnızca yönetim açar. Odada yazılı ve sesli konuşma serbesttir, ama hakaret, tehdit, ayrımcılık, reklam ve yolcuya ait her türlü bilgi (ad, telefon, adres) yasaktır. Sesli mesajlar 48 saat saklanır, uygunsuz mesajı “Bildir” ile haber verin. Bildirilen mesajlar ve odalar silinebilir, kurallara uymayan hesap askıya alınır.
 - **Durak sırası:** Sıra yalnızca durak alanının içinden alınır. Konumu sahte gösteren uygulama kullanmak, başkası adına sıra almak veya durakta olmadığı halde sırayı tutmak yasaktır; tespit edilirse hesap kapatılır. Durakta olmayan şoföre itiraz edilebilir, itiraz eşiği dolarsa şoför 60 saniye içinde konumunu doğrulamazsa sırası düşer.
 - **Sürüş sırasında kullanmayın.** Araç hareket halindeyken uygulamaya yazmayın, telefonu elinize almayın, bas-konuş düğmesine basmayın. Uygulamayı yalnızca araç dururken veya güvenli bir yerde park etmişken kullanın. Seyir halinde telefonu elde tutarak kullanmak Karayolları Trafik Kanunu'na göre yasaktır ve idari para cezası gerektirir. Bu kurala uymamaktan doğan her türlü ceza ve sorumluluk kullanıcıya aittir.
 - Aralarındaki her türlü ödeme ve anlaşma taksiciler arasındadır, uygulama bunlara aracılık etmez.
 
-## 4. Ücret
+## 5. Ücret
 
 Pilot dönemde uygulamayı kullanmak için ücret alınmaz. İleride ücret getirilirse önceden duyurulur.
 
-## 5. Hesabın kapatılması
+## 6. Hesabın kapatılması
 
 Kuralları ihlal eden hesaplar uyarı yapılmadan askıya alınabilir veya kapatılabilir. Hesabınızı istediğiniz zaman "Profil" bölümünden silebilirsiniz.
 
-## 6. Sorumluluk
+## 7. Sorumluluk
 
-Uygulama kesintisiz çalışacağı garantisiyle sunulmaz. Taksiciler arasındaki anlaşmazlıklardan, ödemelerden ve yolculuktan doğan sorumluluk ilgili taraflara aittir. Kanunun emredici hükümleri saklıdır.
+Uygulama kesintisiz çalışacağı garantisiyle sunulmaz. Taksiciler arasındaki anlaşmazlıklardan, ödemelerden ve yolculuktan doğan sorumluluk ilgili taraflara aittir. Devir kurallarına uymamaktan doğan idari ve hukuki sorumluluk, kuralı ihlal eden kullanıcıya aittir. Kanunun emredici hükümleri saklıdır.
 
-## 7. Değişiklikler
+## 8. Değişiklikler
 
 Bu koşullar güncellenebilir. Önemli bir değişiklikte uygulama sizden yeniden onay ister.
 
-## 8. İletişim
+## 9. İletişim
 
 {{SORUMLU}} · {{EPOSTA}}

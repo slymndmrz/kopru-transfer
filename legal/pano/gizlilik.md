@@ -7,7 +7,7 @@ Sürüm: {{SURUM}}
 ## Topladığımız bilgiler
 
 - Ad, soyad, telefon numarası, taksi plakası, durak adı ve isteğe bağlı e-posta adresi. Giriş şifreniz geri döndürülemez biçimde şifrelenerek saklanır.
-- Sohbet odalarına yazdığınız mesajlar (48 saat saklanır). Sesli mesajlar (odalarda ve ilan mesajlarında) 48 saat saklanır, sonra otomatik silinir. Yalnızca odanın üyeleri veya ilannın iki tarafı dinleyebilir.
+- Sohbet odalarına yazdığınız mesajlar (48 saat saklanır). Sesli mesajlar (odalarda ve ilan mesajlarında) 48 saat saklanır, sonra otomatik silinir. Yalnızca odanın üyeleri veya ilanın iki tarafı dinleyebilir.
 - Verdiğiniz devir ilanının yönü, semti ve zamanı.
 - Devir ilanı verdiğinizde otomatik eklenen konumunuz (yalnızca ilanı alan taksici görür, ilan kapanınca silinir). Ayrıca çevrimiçiyken konumunuz devir ilanlarını yakınlığa göre iletmek için yaklaşık 20 sn'de bir sunucuya gönderilir; yalnızca bellekte, en çok 5 dakika tutulur, saklanmaz.
 - Destek ve şikâyet mesajları.
