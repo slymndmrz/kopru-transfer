@@ -783,7 +783,7 @@ function ilanView(i, uid) {
   const po = db.users[i.uid] || {}, mine = i.uid === uid, ok = !mine && (i.ilgi || []).includes(uid);
   const dk = !mine && !ok ? distTo(i, uid) : null;
   const o = { id: i.id, yon: i.yon, semt: i.semt, ts: i.ts, left: Math.max(0, RING_MS - (now() - i.ts)), km: dk === null ? null : Math.round(dk * 10) / 10, status: i.status, mine, ilgilendi: ok, by: { name: po.name, plaka: po.plaka, durak: po.durak }, hasPin: !!(i.lat && i.lng) };
-  if (mine) o.ilgi = (i.ilgi || []).map(id => db.users[id]).filter(Boolean).map(u => ({ name: u.name, plaka: u.plaka, phone: u.phone }));
+  if (mine) { o.ilgi = (i.ilgi || []).map(id => db.users[id]).filter(Boolean).map(u => ({ name: u.name, plaka: u.plaka, phone: u.phone, durak: u.durak || '' })); if (i.sebep) o.sebep = i.sebep; } // sebep yalnızca ilan sahibine
   if (ok) { o.other = { name: po.name, plaka: po.plaka, phone: po.phone }; if (i.lat && i.lng) o.pin = { lat: i.lat, lng: i.lng }; }
   return o;
 }
