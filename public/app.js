@@ -483,7 +483,7 @@ SC.durak = function () {
   } else if (my === 0) {
     h += '<div class="mypos kafa"><span class="mpn">1.</span><span><b>KAFADASIN</b><small>1. sıradasın. Yolcuyu alıp duraktan çıkarken “Yolcu aldım”a bas.</small></span></div>' +
       (S.dkPickAsk ? '<div class="cfm"><h2>Yolcuyu aldın mı?</h2><p>Onaylarsan sıradan çıkarsın, kafaya arkandaki taksi geçer.</p><button class="btn okb" data-a="dkpick">Evet, yolcu aldım</button><button class="btn ghost" data-a="dkpickno">Hayır, geri dön</button></div>'
-        : '<button class="btn okb" data-a="dkpickask">Yolcu aldım</button><button class="btn ghost" data-a="dkpass">Sırayı arkadakine geç</button>');
+        : '<button class="btn okb" data-a="dkpickask">Yolcu aldım</button><button class="btn ghost" data-a="dkleave">Sıradan çık</button>');
   } else {
     h += '<div class="mypos"><span class="mpn">' + (my + 1) + '.</span><span><b>sıradasın</b><small>Önünde ' + my + ' taksi · yaklaşık ' + dkEst(my) + ' dk</small></span></div>' +
       '<div class="mprow"><span>Sıra saatin <b>' + hhmm(q[my].ts) + '</b></span><span>Şimdi sırada <b>' + esc(q[0].plaka) + '</b></span></div>';
@@ -497,7 +497,7 @@ SC.durak = function () {
     var row = '<li class="' + (e.me ? 'me' : '') + '"><span class="n">' + (i + 1) + '</span><span class="w"><b>' + esc(e.plaka) + (e.me ? ' · Sen' : '') + '</b><small>' + esc(e.name) + ' · ' + esc(e.vardiya) + ' · ' + hhmm(e.ts) + '</small></span><span class="t">' + tg + act + '</span></li>';
     if (S.dkObjAsk === e.uid) row += '<li class="ask"><span>' + esc(e.name) + ' durakta değil mi? İtirazın sıradaki herkese görünür.</span><span class="row2"><button class="btn sm" data-a="dkobj" data-v="' + e.uid + '">Evet, itiraz et</button><button class="btn ghost sm" data-a="dkobjno">Vazgeç</button></span></li>';
     return row; }).join('') + '</ol>' : '<p class="note" style="margin:0">Durak boş.</p>') +
-    (my > -1 ? '<button class="lnk dklnk" data-a="dkleave">Sıradan çık</button>' : '') + '</div>';
+    (my > 0 ? '<button class="lnk dklnk" data-a="dkleave">Sıradan çık</button>' : '') + '</div>';
   return dkTop() + '<div class="mapsp" style="aspect-ratio:360/' + (dkMapH(q.length) - 20) + '"></div>' + h + L + tabs('durak');
 };
 SC.dkverify = function () {
@@ -515,7 +515,7 @@ SC.dkinfo = function () {
     '<button class="btn acc" data-a="dkinvite">' + (inv ? 'Yeni kod oluştur' : 'Davet kodu oluştur') + '</button></div>' +
     '<div class="box"><div class="row"><b>Kurallar</b>' + (f ? '<span class="pill">Kurucu sensin</span>' : '<small class="mut">Kurucu: ' + esc(s.founder) + '</small>') + '</div>' +
     rule('Durak alanı', s.radius + ' m', 'radius') + rule('Dışarıda bekleme süresi', s.tol + ' dk', 'tol') + rule('İtiraz için gereken şoför', s.thr, 'thr') + (f ? '<button class="btn ghost sm" data-a="dkcenter">Durak alanını bulunduğum yere taşı</button>' : '') +
-    (f ? '<div class="sendrow"><input class="fld" data-k="dkName" maxlength="30" placeholder="Durağın yeni adı" aria-label="Durağın yeni adı" value="' + esc(S.dkName) + '"><button class="btn sm" data-a="dkrename">Kaydet</button></div>' : '<small class="mut">Kuralları ve durak adını yalnızca kurucu değiştirir.</small>') + '</div>' + E() +
+    (f ? (S.dkRen ? '<div class="sendrow"><input class="fld" data-k="dkName" maxlength="30" placeholder="Durağın yeni adı" aria-label="Durağın yeni adı" value="' + esc(S.dkName) + '"><button class="btn sm" data-a="dkrename">Kaydet</button></div>' : '<button class="lnk" style="align-self:flex-start;border:0;background:none;padding:4px 0;font-size:15px" data-a="dkren">Durağın adını değiştir</button>') : '<small class="mut">Kuralları ve durak adını yalnızca kurucu değiştirir.</small>') + '</div>' + E() +
     '<div class="box"><b>Şoförler (' + d.members.length + ')</b>' + d.members.map(function (m) { return '<div class="row dkr"><span>' + esc(m.name) + '<small class="mut" style="display:block">' + esc(m.plaka) + ' · ' + esc(m.vardiya) + '</small></span>' + (m.role === 'kurucu' ? '<span class="tg y">Kurucu</span>' : '') + '</div>'; }).join('') + '</div>' +
     '<div class="box"><b>Hareketler</b>' + (d.log.length ? d.log.map(function (l) { return '<div class="row dkr"><span>' + esc(l.t) + '</span><small class="mut">' + hhmm(l.ts) + '</small></div>'; }).join('') : '<small class="mut">Henüz hareket yok.</small>') + '</div>' +
     (S.dkQuitAsk ? '<div class="box"><b>Duraktan ayrılmak istiyor musun?</b><small>Sıradaysan sıran düşer. Tekrar girmek için yeni davet gerekir.</small><div class="row2"><button class="btn sm" style="background:var(--bad)" data-a="dkquit">Ayrıl</button><button class="btn ghost sm" data-a="dkquitno">Vazgeç</button></div></div>' : '<button class="lnk dklnk" data-a="dkquitask">Duraktan ayrıl</button>');
@@ -538,7 +538,8 @@ A.dkverify = function () { dkPostGeo('/verify', {}, 'Konumun doğrulandı, sıra
 A.dkinvite = function () { dkPost('/invite', {}); };
 A.dkrule = function (v) { var k = v.split('|'); dkPost('/rules', { key: k[0], dir: +k[1] }); };
 A.dkcenter = function () { dkPostGeo('/rules', { center: 1 }, 'Durak alanı bulunduğun yere taşındı'); };
-A.dkrename = function () { var n = String(S.dkName || '').trim(); if (n.length < 3) { S.err = 'Durak adı en az 3 harf olmalı.'; draw(true); return; } dkPost('/rules', { name: n }, 'Durak adı değişti').then(function (j) { if (!j.error) { S.dkName = ''; draw(true); } }); };
+A.dkren = function () { S.dkRen = true; S.dkName = ''; draw(true); };
+A.dkrename = function () { var n = String(S.dkName || '').trim(); if (n.length < 3) { S.err = 'Durak adı en az 3 harf olmalı.'; draw(true); return; } dkPost('/rules', { name: n }, 'Durak adı değişti').then(function (j) { if (!j.error) { S.dkName = ''; S.dkRen = false; draw(true); } }); };
 A.dkquitask = function () { S.dkQuitAsk = true; draw(true); };
 A.dkquitno = function () { S.dkQuitAsk = false; draw(true); };
 A.dkquit = function () { S.dkQuitAsk = false; dkPost('/quit', {}, 'Duraktan ayrıldın').then(function (j) { if (!j.error) { S.nav = 'durak'; draw(true); } }); };
