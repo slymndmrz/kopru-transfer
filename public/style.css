@@ -266,3 +266,18 @@ input.fld.dkin{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:
 .bsh .btn.ghost{margin-top:6px}
 @keyframes sheetUp{from{transform:translateY(100%)}to{transform:none}}
 @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+/* Ana ekran (devir ilanı) kutuları: ince ve sade */
+#app[data-s=pano] .hcard .seg button{padding:8px 12px;font-size:15px}
+#app[data-s=pano] .hcard #semtq{padding:10px 12px;font-size:15px;font-weight:500;border-width:1px;border-radius:10px;min-height:0}
+#app[data-s=pano] .hcard .lbl{font-size:12px;margin-bottom:-2px}
+#app[data-s=pano] .hcard .btn{padding-top:12px;padding-bottom:12px;font-size:16px}
+.sebf{min-height:0;padding:7px 10px;gap:8px;border-radius:10px;font-size:15px}
+.sebf .sebi{width:24px;height:24px;border-radius:7px}.sebf .sebi svg{width:15px;height:15px}
+.sebf>span:not(.sebi){font-weight:500}
+.bsh{padding:6px 14px calc(12px + env(safe-area-inset-bottom,0px));gap:2px}
+.bsh h2{font-size:17px}.bsh-s{font-size:12px;margin-bottom:2px}
+.sebr{padding:8px 2px;gap:10px}
+.sebr .sebi{width:28px;height:28px;border-radius:8px}.sebr .sebi svg{width:16px;height:16px}
+.sebt b{font-size:14.5px;font-weight:500}.sebt small{font-size:12px}
+.rad{width:18px;height:18px}
+.bsh .btn.ghost{margin-top:4px;padding:10px;font-size:15px}
