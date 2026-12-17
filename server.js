@@ -180,6 +180,10 @@ function meOut(u) { const o = { me: pubUser(u) }; if (u.active && db.transfers[u
 const adminFails = new Map();
 const isAdmin = req => safeEq(req.headers['x-admin'] || '', ADMIN);
 
+// ---------- Devir sebebi ----------
+// Taksiciler (plakası olan) ilan verirken sebep seçer. Katipler (plakasız) seçmez.
+// Sebep yalnızca kayıtta ve yönetici panelinde durur; ilanı alan taksici görmez. Sağlık ayrıntısı istenmez (KVKK özel nitelikli veri).
+const SEBEP = { mola: 'Mola / yemek', acil: 'Acil ihtiyaç', yorgun: 'Yorgunluk / vardiya sonu', ariza: 'Araç arızası', diger: 'Diğer' };
 // ---------- Durak sırası ----------
 // Sıra sunucuda tutulur, sıra saati sunucunun saatidir. Sıra yalnızca durak alanının içinden alınır.
 // Durağa yalnızca davetle (6 haneli, 10 dk geçerli, tek kullanımlık kod veya QR) girilir.
@@ -631,7 +635,7 @@ async function admin(req, res, p, M) {
     const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, lic: u.lic, card: u.card, code: u.role === 'K' ? u.code : undefined, count: (u.nA || 0) + (u.nB || 0), rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, created: u.created, online: !!(clients.get(u.id) && clients.get(u.id).size) }));
     const transfers = Object.values(db.transfers).sort((a, b) => b.created - a.created).slice(0, 40).map(t => ({ id: t.id, a: (db.users[t.a] || {}).name, b: (db.users[t.b] || {}).name, semt: t.semt, status: t.status, km: t.km, tutar: t.tutar, flag: t.flag, created: t.created }));
     const threads = Object.keys(db.support).filter(id => db.users[id] && db.support[id].m.length).map(id => { const th = db.support[id], l = th.m[th.m.length - 1]; return { id, name: db.users[id].name, phone: db.users[id].phone, last: l.t, lastFrom: l.f, ts: l.ts, unread: th.a }; }).sort((a, b) => b.ts - a.ts);
-    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
+    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, yon: i.yon, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
   }
   if (M === 'GET' && p.startsWith('/api/admin/lastotp/') && SMS === 'log') return J(res, 200, { code: lastCode.get(p.slice(19)) || null });
   if (M === 'GET' && p.startsWith('/api/admin/lic/')) {
@@ -817,8 +821,10 @@ async function ilanApi(req, res, p, M, U) {
     const semt = clean(bb.semt, 40); // isteğe bağlı: adressiz çağrı olabilir
     if (!U.avail) return J(res, 409, { error: 'Önce çevrimiçi olun.' });
     if (bb.inf !== true) return J(res, 400, { error: 'Yolcuyu bilgilendirdiğinizi onaylayın.' });
+    const sebep = SEBEP[bb.sebep] ? bb.sebep : null;
+    if (U.plaka && !sebep) return J(res, 400, { error: 'Devir sebebini seçin.' });
     const lat = +bb.lat, lng = +bb.lng, ok = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
-    const i = { id: rid(5), uid: U.id, yon: bb.yon, semt, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
+    const i = { id: rid(5), uid: U.id, yon: bb.yon, semt, sebep, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
     db.ilan.push(i); if (db.ilan.length > 300) db.ilan = db.ilan.slice(-300); save();
     const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', yon: i.yon, semt: i.semt }); } };
     WAVES.forEach(([t, k]) => t === 0 ? notify(k) : setTimeout(() => notify(k), t));

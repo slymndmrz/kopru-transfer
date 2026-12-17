@@ -26,6 +26,7 @@ Devir ilanı veren ve devralan her taksici aşağıdaki kurallara uymayı kabul 
 - **Yolcu fazladan ödemez.** Devir yolcuya ek ücret çıkarmamalıdır. Devir mümkünse taksimetre açılmadan yapılır. Taksimetre açıldıysa taksiciler, yolcunun toplamda tek bir yolculuktan fazlasını ödememesini sağlar.
 - **Yolcu yolda bırakılmaz.** Devreden taksici, devralan taksi gelene kadar yolcuyu güvenli bir yerde bekletir ve yolcunun devralan taksiye binmesini görür. Yolcu bekletilmeden devralınamıyorsa devir yapılmaz.
 - **Devralan taksici yolculuğu kurallara uygun tamamlar.** Taksimetreyi açar, yolcuyu istediği yere en kısa veya yolcunun istediği yoldan götürür.
+- **Devir sebebi (taksiciler için).** Plakalı kullanıcılar devir ilanı verirken sebebi seçer ve doğru seçer. Katipler ve durak görevlileri taksici olmadığı için sebep seçmez; onlar yalnızca durağın işini paslar.
 - **Doğru bilgi.** İlan ve kabul işlemlerinde doğru bilgi verin. Sahte ilan vermeyin, kabul ettiğiniz ilana gidin.
 
 ## 4. Genel kurallar

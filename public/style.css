@@ -242,3 +242,5 @@ input.fld.dkin{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:
 .dkcd{font-size:84px;font-weight:800;line-height:1;letter-spacing:-.04em;display:flex;align-items:baseline;gap:8px}.dkcd small{font-size:18px;font-weight:700;opacity:.8}
 
 .mypos.kafa .mpn{color:var(--acc)}.mypos.kafa b{font-size:30px;font-weight:800;letter-spacing:.02em;line-height:1.05}.mypos.kafa small{display:block;margin-top:4px}
+
+.sebl{display:flex;flex-wrap:wrap;gap:6px}.sebl button{border:2px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-size:14px;font-weight:600;color:var(--ink);cursor:pointer}.sebl button.on{border-color:var(--pri);background:var(--pri);color:#fff}
