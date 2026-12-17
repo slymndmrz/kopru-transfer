@@ -85,6 +85,16 @@ function beep() { [0, .2].forEach(function (d) { tone(880, d, .15, .2, 'sine'); 
 function vib(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { } }
 function dl() { var q = S.q.toLocaleLowerCase('tr'), L = (S.dir === 'an' ? AN : AV).filter(function (n) { return n.toLocaleLowerCase('tr').indexOf(q) > -1; }); return L.length ? L.map(function (n) { return '<button data-a="dist" data-v="' + n + '" class="' + (S.semt === n ? 'on' : '') + '">' + n + '</button>'; }).join('') : '<p>Sonuç yok</p>'; }
 // Google adres önerisi (anahtar sunucuda; yoksa yerel semt listesi)
+// Devir sebebi seçim paneli (alttan açılır)
+var SEB = { mola: ['Mola / yemek', 'Yemek veya kısa mola ihtiyacı'], acil: ['Acil ihtiyaç', 'Tuvalet ya da beklenmedik acil bir durum'], yorgun: ['Yorgunluk / vardiya sonu', 'Uzun süredir yoldasınız ya da vardiyanız bitiyor'], ariza: ['Araç arızası', 'Araçta yola devam etmeyi engelleyen bir sorun'], diger: ['Diğer', 'Bunların dışında bir sebep'] };
+var SEBI = { mola: '<path d="M5 10h11v4a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5v-4z"/><path d="M16 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 4c0 1.5 1 1.5 1 3M11.5 4c0 1.5 1 1.5 1 3"/>', acil: '<path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r=".6" fill="currentColor"/>', yorgun: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', ariza: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3.5 17.3a1.8 1.8 0 0 0 2.5 2.5l5.8-5.8a4 4 0 0 0 5.2-5.4l-2.6 2.6-2.3-.4-.4-2.3 2.6-2.6z"/>', diger: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>' };
+function sebIco(k) { return '<span class="sebi sebi-' + k + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + SEBI[k] + '</svg></span>'; }
+function sebSheet() {
+  if (!S.sebOpen) return '';
+  return '<div class="bsh-bg" data-a="sebclose"></div><div class="bsh" role="dialog" aria-label="Devir sebebi"><i class="grab"></i><h2>Devir sebebi</h2><p class="bsh-s">Yalnızca kayıtta tutulur, ilanı alan taksici görmez.</p><div class="sebrows">' +
+    Object.keys(SEB).map(function (k) { return '<button type="button" class="sebr' + (S.pnSeb === k ? ' sel' : '') + '" data-a="sebsel" data-v="' + k + '">' + sebIco(k) + '<span class="sebt"><b>' + SEB[k][0] + '</b><small>' + SEB[k][1] + '</small></span><i class="rad"></i></button>'; }).join('') +
+    '</div><button type="button" class="btn ghost" data-a="sebclose">Vazgeç</button></div>';
+}
 function gOn() { return !!(S.cfg && S.cfg.places); }
 var acT = null;
 function acTok() { if (!S.acTok) { var b = new Uint8Array(16); crypto.getRandomValues(b); S.acTok = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); } return S.acTok; }
@@ -128,9 +138,9 @@ var SC = {
     var inf = S.pnInf || localStorage.getItem('pnInf') === '1';
  return '<div class="hcard"><div class="onl"><span><i class="dotg"></i> Çevrimiçisiniz</span><button class="xs" data-a="avail">Çevrimdışı ol</button></div><div class="seg"><button data-a="dir" data-v="an" class="' + (S.dir === 'an' ? 'on' : '') + '">Anadolu’ya</button><button data-a="dir" data-v="av" class="' + (S.dir === 'av' ? 'on' : '') + '">Avrupa’ya</button></div>' +
       '<label class="lbl" for="semtq">Semt veya yer (isteğe bağlı)</label><input id="semtq" class="fld" data-k="semtQ" ' + (gOn() ? '' : 'list="semtl" ') + 'placeholder="Örn. Kadıköy, Acıbadem" value="' + esc(S.semtQ) + '" autocomplete="off" aria-label="Semt veya yer ara" maxlength="60">' + (gOn() ? '<div class="acl" id="acl">' + acHtml() + '</div>' : '<datalist id="semtl">' + (S.dir === 'an' ? AN : AV).map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist>') +
-      (S.me && S.me.plaka ? '<label class="lbl" for="pnseb">Devir sebebi</label><div class="selw"><select id="pnseb" data-k="pnSeb" required aria-label="Devir sebebi"><option value=""' + (S.pnSeb ? '' : ' selected') + ' disabled>Seçmek için dokunun</option>' + [['mola', 'Mola / yemek'], ['acil', 'Acil ihtiyaç'], ['yorgun', 'Yorgunluk / vardiya sonu'], ['ariza', 'Araç arızası'], ['diger', 'Diğer']].map(function (x) { return '<option value="' + x[0] + '"' + (S.pnSeb === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' : '') +
+      (S.me && S.me.plaka ? '<span class="lbl">Devir sebebi</span><button type="button" class="sebf' + (S.pnSeb ? ' sel' : '') + '" data-a="sebopen" aria-haspopup="dialog">' + (S.pnSeb ? sebIco(S.pnSeb) + '<span>' + SEB[S.pnSeb][0] + '</span>' : '<span class="ph">Sebep seçin</span>') + '<i class="chev"></i></button>' : '') +
       (inf ? '' : '<div class="row"><button class="tgl" data-a="pinf">' + (S.pnInf ? '☑' : '☐') + '  Yolcu rızası var</button></div>') + E() +
-      '<button class="btn" data-a="ilanver">Devir ilanı ver</button></div>' + tabs('pano');
+      '<button class="btn" data-a="ilanver">Devir ilanı ver</button></div>' + tabs('pano') + sebSheet();
   },
   offline: function () { return '<div class="hcard offl"><h1 class="offt"><i class="dotr"></i> Çevrimdışısınız</h1><p class="offs">Başlamaya hazır mısınız?</p><p class="note" style="margin:0">Çevrimdışıyken devir ilanı almazsınız ve konumunuz kullanılmaz.</p><button class="btn go" data-a="avail">Çevrimiçi Ol</button></div>' + tabs('pano'); },
   incoming: function () {
@@ -356,6 +366,9 @@ var A = {
   pmsg: function (v) { var k = v.split('|'); api('POST', '/ilan/' + k[0] + '/msg', { text: k.slice(1).join('|') }).then(function (j) { if (j.error) { toast(j.error); return; } S.pnMsg = 'Gönderildi: ' + k.slice(1).join('|'); draw(true); }); },
   pin: function () { S.pnPin = !S.pnPin; draw(true); },
   claim: function (v) { ctx(); unlockVoice(); api('POST', '/ilan/' + v + '/claim').then(function (j) { if (j.error) { S.err = j.error; toast(j.error); panoLoad(); return; } S.err = ''; chime('taken'); S.pn.list = S.pn.list.map(function (x) { return x.id === v ? j.ilan : x; }); draw(true); }); },
+  sebopen: function () { S.sebOpen = true; draw(true); },
+  sebclose: function () { S.sebOpen = false; draw(true); },
+  sebsel: function (v) { if (!SEB[v]) return; S.pnSeb = v; S.sebOpen = false; S.err = ''; draw(true); },
   pinf: function () { S.pnInf = !S.pnInf; draw(true); },
   ilanclose: function () { var i = S.pn.mine; if (!i) return; api('POST', '/ilan/' + i.id + '/close').then(function () { S.pn.mine = null; S.cfmDev = false; S.nav = 'home'; panoLoad(); }); },
   ilanver: function () {
@@ -548,7 +561,7 @@ A.dkquit = function () { S.dkQuitAsk = false; dkPost('/quit', {}, 'Duraktan ayr�
 (function () { var nav0 = A.nav; A.nav = function (v) { if (String(v).indexOf('durak') === 0) { S.dkObjAsk = ''; S.dkQuitAsk = false; dkLoad(); } nav0(v); }; })();
 document.addEventListener('click', function (e) { var la = e.target.closest && e.target.closest('.legal a'); if (la && /^\/[a-z-]+$/.test(la.getAttribute('href') || '')) { e.preventDefault(); A.legal(la.getAttribute('href').slice(1)); return; } var b = e.target.closest('[data-a]'); if (!b || b.disabled) return; ctx(); unlockVoice(); var f = A[b.dataset.a]; if (f) f(b.dataset.v); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'say') { e.preventDefault(); A.rsend(); } });
-document.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'q') dlr(); if (k === 'pnSeb' && S.err) { S.err = ''; draw(true); } if (k === 'semtQ' && gOn()) acQuery(); if (k === 'rq') { var rl = document.getElementById('rlist'); if (rl) rl.innerHTML = roomListHtml(); } });
+document.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'q') dlr(); if (k === 'semtQ' && gOn()) acQuery(); if (k === 'rq') { var rl = document.getElementById('rlist'); if (rl) rl.innerHTML = roomListHtml(); } });
 document.addEventListener('change', function (e) {
   if (!(e.target.dataset && e.target.dataset.file)) return; var f = e.target.files && e.target.files[0]; if (!f) return;
   var kind = e.target.dataset.file === 'card' ? 'card' : 'lic'; S.upl = f.name; S.err = ''; draw(true);
