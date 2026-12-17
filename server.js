@@ -197,7 +197,7 @@ function dkPl(uid) { const u = db.users[uid]; return u ? (u.plaka || u.name) : '
 function dkPosOf(uid, b) { const la = b && +b.lat, ln = b && +b.lng; if (b && !(+b.acc > 150) && isFinite(la) && isFinite(ln) && (la || ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180) { dpos[uid] = { lat: la, lng: ln, ts: now() }; } const p = dpos[uid]; return p && now() - p.ts < DK_FRESH ? p : null; }
 // true: içeride, false: kesin dışarıda, null: bilinmiyor
 function dkIn(st, uid, b) { const p = dkPosOf(uid, b); if (!p) return null; return hav(st.lat, st.lng, p.lat, p.lng) * 1000 <= st.radius; }
-function dkPush(st, prevHead) { for (const k of dkMembers(st)) send(k, 'durak', {}); const h = st.q[0] && st.q[0].uid; if (h && h !== prevHead) send(h, 'info', { text: 'Sıra sende. Yolcu seni bekliyor.', snd: 'sira' }); }
+function dkPush(st, prevHead) { for (const k of dkMembers(st)) send(k, 'durak', {}); const h = st.q[0] && st.q[0].uid; if (h && h !== prevHead) send(h, 'info', { text: 'KAFADASIN! 1. sıradasın.', snd: 'sira' }); }
 function dkRemove(st, uid, why) { const prev = st.q[0] && st.q[0].uid, i = st.q.findIndex(e => e.uid === uid); if (i < 0) return; st.q.splice(i, 1); if (why) dkLog(st, dkPl(uid) + ' ' + why); st.q.forEach(e => { e.obj = e.obj.filter(x => x !== uid); }); dkPush(st, prev); }
 function dkQuit(uid, why) { const st = dkOf(uid); if (!st) return; dkRemove(st, uid, null); delete db.dmem[uid]; delete dpos[uid]; dkLog(st, dkName(uid) + ' ' + (why || 'duraktan ayrıldı'));
   if (st.founder === uid) { const nx = dkMembers(st)[0]; if (nx) { st.founder = nx; db.dmem[nx].role = 'kurucu'; dkLog(st, dkName(nx) + ' yeni kurucu'); } }
@@ -246,9 +246,9 @@ async function durakApi(req, res, p, M, U) {
     st.q.push({ uid: U.id, ts: t, obj: [], ver: 0, out: 0 }); dkLog(st, dkPl(U.id) + ' sıra aldı'); save(); dkPush(st, prev); return R();
   }
   if (p === '/api/durak/leave') { if (!mine) return J(res, 409, { error: 'Sırada değilsin.' }); dkRemove(st, U.id, 'sıradan çıktı'); save(); return R(); }
-  if (p === '/api/durak/pick') { if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Sıra sende değil.' }); st.dep.push(t); st.dep = st.dep.filter(d => t - d < 3600000); dkRemove(st, U.id, 'yolcu aldı'); save(); return R(); }
+  if (p === '/api/durak/pick') { if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Kafada değilsin.' }); st.dep.push(t); st.dep = st.dep.filter(d => t - d < 3600000); dkRemove(st, U.id, 'yolcu aldı'); save(); return R(); }
   if (p === '/api/durak/pass') {
-    if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Sıra sende değil.' }); if (st.q.length < 2) return J(res, 409, { error: 'Arkanda taksi yok.' });
+    if (!mine || st.q[0] !== mine) return J(res, 409, { error: 'Kafada değilsin.' }); if (st.q.length < 2) return J(res, 409, { error: 'Arkanda taksi yok.' });
     st.q.splice(0, 2, st.q[1], mine); dkLog(st, dkPl(U.id) + ' sırasını arkadakine geçti'); save(); dkPush(st, prev); return R();
   }
   if (p === '/api/durak/object') {

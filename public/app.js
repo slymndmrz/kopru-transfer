@@ -481,7 +481,9 @@ SC.durak = function () {
     h += '<div class="dkc"><h1 class="dkh">Sırada değilsin</h1><p class="dks">' + (q.length ? 'Şimdi sıra alırsan ' + (q.length + 1) + '. olursun · yaklaşık ' + dkEst(q.length) + ' dk' : 'Durak boş. Sıra alırsan ilk sen olursun.') + '</p>' +
       '<button class="round" data-a="dktake"' + (d.inside === false ? ' disabled' : '') + '><b>Sıra al</b><small>' + (d.inside === true ? 'Duraktasın' : d.inside === false ? 'Önce durağa gel' : 'Konumun kontrol edilir') + '</small></button></div><p class="note" style="margin:0">' + dkFlowTxt() + '</p>';
   } else if (my === 0) {
-    h += '<span class="pill" style="align-self:flex-start">Sıra sende</span><h1 class="dkh">Yolcu seni bekliyor</h1><button class="btn okb" data-a="dkpick">Yolcu aldım</button><button class="btn ghost" data-a="dkpass">Sırayı arkadakine geç</button>';
+    h += '<div class="mypos kafa"><span class="mpn">1.</span><span><b>KAFADASIN</b><small>1. sıradasın. Yolcuyu alıp duraktan çıkarken “Yolcu aldım”a bas.</small></span></div>' +
+      (S.dkPickAsk ? '<div class="cfm"><h2>Yolcuyu aldın mı?</h2><p>Onaylarsan sıradan çıkarsın, kafaya arkandaki taksi geçer.</p><button class="btn okb" data-a="dkpick">Evet, yolcu aldım</button><button class="btn ghost" data-a="dkpickno">Hayır, geri dön</button></div>'
+        : '<button class="btn okb" data-a="dkpickask">Yolcu aldım</button><button class="btn ghost" data-a="dkpass">Sırayı arkadakine geç</button>');
   } else {
     h += '<div class="mypos"><span class="mpn">' + (my + 1) + '.</span><span><b>sıradasın</b><small>Önünde ' + my + ' taksi · yaklaşık ' + dkEst(my) + ' dk</small></span></div>' +
       '<div class="mprow"><span>Sıra saatin <b>' + hhmm(q[my].ts) + '</b></span><span>Şimdi sırada <b>' + esc(q[0].plaka) + '</b></span></div>';
@@ -525,7 +527,9 @@ A.dkqr = function () { api('GET', '/durak/qrdemo').then(function (j) { if (j.cod
 A.dkfound = function () { var n = String(S.dkName || '').trim(); if (n.length < 3) { S.err = 'Durak adı en az 3 harf olmalı.'; draw(true); return; } dkPostGeo('/found', { name: n, radius: S.dkRad, vardiya: S.dkVard }, 'Durak kuruldu. Şimdi şoförleri davet et.').then(function (j) { if (!j.error) { S.dkName = ''; S.nav = 'durak:bilgi'; draw(true); } }); };
 A.dktake = function () { dkPostGeo('/take', {}, 'Sıra aldın'); };
 A.dkleave = function () { dkPost('/leave', {}, 'Sıradan çıktın'); };
-A.dkpick = function () { dkPost('/pick', {}, 'İyi yolculuklar'); };
+A.dkpickask = function () { S.dkPickAsk = true; draw(true); };
+A.dkpickno = function () { S.dkPickAsk = false; draw(true); };
+A.dkpick = function () { S.dkPickAsk = false; dkPost('/pick', {}, 'İyi yolculuklar'); };
 A.dkpass = function () { dkPost('/pass', {}, 'Sıranı arkadakine geçtin'); };
 A.dkobjask = function (v) { S.dkObjAsk = v; draw(true); };
 A.dkobjno = function () { S.dkObjAsk = ''; draw(true); };
