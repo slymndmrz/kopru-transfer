@@ -128,7 +128,7 @@ var SC = {
     var inf = S.pnInf || localStorage.getItem('pnInf') === '1';
  return '<div class="hcard"><div class="onl"><span><i class="dotg"></i> Çevrimiçisiniz</span><button class="xs" data-a="avail">Çevrimdışı ol</button></div><div class="seg"><button data-a="dir" data-v="an" class="' + (S.dir === 'an' ? 'on' : '') + '">Anadolu’ya</button><button data-a="dir" data-v="av" class="' + (S.dir === 'av' ? 'on' : '') + '">Avrupa’ya</button></div>' +
       '<label class="lbl" for="semtq">Semt veya yer (isteğe bağlı)</label><input id="semtq" class="fld" data-k="semtQ" ' + (gOn() ? '' : 'list="semtl" ') + 'placeholder="Örn. Kadıköy, Acıbadem" value="' + esc(S.semtQ) + '" autocomplete="off" aria-label="Semt veya yer ara" maxlength="60">' + (gOn() ? '<div class="acl" id="acl">' + acHtml() + '</div>' : '<datalist id="semtl">' + (S.dir === 'an' ? AN : AV).map(function (n) { return '<option value="' + n + '">'; }).join('') + '</datalist>') +
-      (S.me && S.me.plaka ? '<span class="lbl">Devir sebebi</span><div class="sebl">' + [['mola', 'Mola / yemek'], ['acil', 'Acil ihtiyaç'], ['yorgun', 'Yorgunluk / vardiya sonu'], ['ariza', 'Araç arızası'], ['diger', 'Diğer']].map(function (x) { return '<button data-a="sebep" data-v="' + x[0] + '" class="' + (S.pnSeb === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' : '') +
+      (S.me && S.me.plaka ? '<label class="lbl" for="pnseb">Devir sebebi</label><div class="selw"><select id="pnseb" data-k="pnSeb" required aria-label="Devir sebebi"><option value=""' + (S.pnSeb ? '' : ' selected') + ' disabled>Seçmek için dokunun</option>' + [['mola', 'Mola / yemek'], ['acil', 'Acil ihtiyaç'], ['yorgun', 'Yorgunluk / vardiya sonu'], ['ariza', 'Araç arızası'], ['diger', 'Diğer']].map(function (x) { return '<option value="' + x[0] + '"' + (S.pnSeb === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join('') + '</select></div>' : '') +
       (inf ? '' : '<div class="row"><button class="tgl" data-a="pinf">' + (S.pnInf ? '☑' : '☐') + '  Yolcu rızası var</button></div>') + E() +
       '<button class="btn" data-a="ilanver">Devir ilanı ver</button></div>' + tabs('pano');
   },
@@ -356,7 +356,6 @@ var A = {
   pmsg: function (v) { var k = v.split('|'); api('POST', '/ilan/' + k[0] + '/msg', { text: k.slice(1).join('|') }).then(function (j) { if (j.error) { toast(j.error); return; } S.pnMsg = 'Gönderildi: ' + k.slice(1).join('|'); draw(true); }); },
   pin: function () { S.pnPin = !S.pnPin; draw(true); },
   claim: function (v) { ctx(); unlockVoice(); api('POST', '/ilan/' + v + '/claim').then(function (j) { if (j.error) { S.err = j.error; toast(j.error); panoLoad(); return; } S.err = ''; chime('taken'); S.pn.list = S.pn.list.map(function (x) { return x.id === v ? j.ilan : x; }); draw(true); }); },
-  sebep: function (v) { S.pnSeb = v; S.err = ''; draw(true); },
   pinf: function () { S.pnInf = !S.pnInf; draw(true); },
   ilanclose: function () { var i = S.pn.mine; if (!i) return; api('POST', '/ilan/' + i.id + '/close').then(function () { S.pn.mine = null; S.cfmDev = false; S.nav = 'home'; panoLoad(); }); },
   ilanver: function () {
@@ -549,7 +548,7 @@ A.dkquit = function () { S.dkQuitAsk = false; dkPost('/quit', {}, 'Duraktan ayr�
 (function () { var nav0 = A.nav; A.nav = function (v) { if (String(v).indexOf('durak') === 0) { S.dkObjAsk = ''; S.dkQuitAsk = false; dkLoad(); } nav0(v); }; })();
 document.addEventListener('click', function (e) { var la = e.target.closest && e.target.closest('.legal a'); if (la && /^\/[a-z-]+$/.test(la.getAttribute('href') || '')) { e.preventDefault(); A.legal(la.getAttribute('href').slice(1)); return; } var b = e.target.closest('[data-a]'); if (!b || b.disabled) return; ctx(); unlockVoice(); var f = A[b.dataset.a]; if (f) f(b.dataset.v); });
 document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target && e.target.id === 'say') { e.preventDefault(); A.rsend(); } });
-document.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'q') dlr(); if (k === 'semtQ' && gOn()) acQuery(); if (k === 'rq') { var rl = document.getElementById('rlist'); if (rl) rl.innerHTML = roomListHtml(); } });
+document.addEventListener('input', function (e) { var k = e.target.dataset.k; if (!k) return; S[k] = e.target.value; if (k === 'q') dlr(); if (k === 'pnSeb' && S.err) { S.err = ''; draw(true); } if (k === 'semtQ' && gOn()) acQuery(); if (k === 'rq') { var rl = document.getElementById('rlist'); if (rl) rl.innerHTML = roomListHtml(); } });
 document.addEventListener('change', function (e) {
   if (!(e.target.dataset && e.target.dataset.file)) return; var f = e.target.files && e.target.files[0]; if (!f) return;
   var kind = e.target.dataset.file === 'card' ? 'card' : 'lic'; S.upl = f.name; S.err = ''; draw(true);
