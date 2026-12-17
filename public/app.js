@@ -149,6 +149,13 @@ var SC = {
   offline: function () { return '<div class="hcard offl"><h1 class="offt"><i class="dotr"></i> Çevrimdışısınız</h1><p class="offs">Başlamaya hazır mısınız?</p><p class="note" style="margin:0">Çevrimdışıyken devir ilanı almazsınız ve konumunuz kullanılmaz.</p><button class="btn go" data-a="avail">Çevrimiçi Ol</button></div>' + tabs('pano'); },
   incoming: function () {
     var L = openCalls(), i = L[0], F = !!(S.cfg && S.cfg.first), left = Math.max(0, ((i._exp || Date.now()) - Date.now()) / 1000), C = 2 * Math.PI * 22;
+    if (L.length > 1) {
+      // Birden fazla ilan: taksici istediğini seçer. En yakın en üstte.
+      L = L.slice().sort(function (x, y) { return (x.km == null ? 99 : x.km) - (y.km == null ? 99 : y.km); });
+      return '<div class="hcard pm"><div class="pmh"><span class="newp"><i></i>' + L.length + ' yeni devir ilanı</span><small class="mut">En yakın en üstte</small></div><div class="ilrs">' +
+        L.map(function (c) { var s = Math.max(0, ((c._exp || Date.now()) - Date.now()) / 1000); return '<div class="ilr"><div class="ilri"><span class="ilrd">' + (c.yon === 'an' ? 'Avrupa → Anadolu' : 'Anadolu → Avrupa') + (c.km != null ? '<em>≈ ' + String(c.km).replace('.', ',') + ' km</em>' : '') + '</span><b>' + (c.semt ? esc(c.semt) : '<span class="mut">Adres belirtilmedi</span>') + '</b><small>' + esc(c.by.name) + (c.by.plaka ? ' · ' + esc(c.by.plaka) : '') + '</small></div><div class="ilra"><span class="ilrt" id="ct-' + c.id + '">' + Math.ceil(s) + ' sn</span><button class="btn okb sm" data-a="claim" data-v="' + c.id + '">' + (F ? 'Kabul Et' : 'İlgilen') + '</button></div><i class="ilrb"><i id="cb-' + c.id + '" style="width:' + Math.round(100 * s / 20) + '%"></i></i></div>'; }).join('') +
+        '</div>' + E() + '<button class="pmx gray" data-a="gecall">Hepsini geç</button></div>';
+    }
     return '<div class="hcard pm"><div class="pmh"><span class="newp"><i></i>' + (L.length > 1 ? L.length + ' yeni devir ilanı' : 'Yeni devir ilanı') + '</span><span class="cdring" aria-label="Kalan süre"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" class="bg"/><circle cx="26" cy="26" r="22" class="fg" id="cdr" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - left / 20)).toFixed(1) + '"/></svg><b id="cdt">' + Math.ceil(left) + '</b></span></div>' +
       '<div class="incm">' + dirHtml(i.yon) + '<div class="semt2">' + (i.semt ? esc(i.semt) : '<span class="mut">Adres belirtilmedi</span>') + '</div>' + (i.km != null ? '<span class="pmtag"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:13px;height:13px"><path d="M12 21s-6.5-6.1-6.5-11a6.5 6.5 0 0 1 13 0C18.5 14.9 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg>≈ ' + String(i.km).replace('.', ',') + ' km uzakta</span>' : '') + '</div>' +
       pCard(i.by) + E() +
@@ -373,6 +380,7 @@ var A = {
   rvrep: function () { api('POST', '/room/' + S.rm.id + '/report', { voice: true }).then(function (j) { toast(j.error ? j.error : 'Bildirildi, yönetim bakacak'); }); },
   rsend: function () { var tx = (S.say || '').trim(); if (!tx || !S.rm.id) return; api('POST', '/room/' + S.rm.id, { text: tx }).then(function (j) { if (j.error) { toast(j.error); return; } S.say = ''; var el = document.getElementById('say'); if (el) { el.value = ''; el.focus(); } }); },
   rrep: function (v) { api('POST', '/room/' + S.rm.id + '/report', { mid: v }).then(function () { toast('Bildirildi, yönetim bakacak'); }); },
+  gecall: function () { openCalls().forEach(function (c) { S.dis[c.id] = 1; }); draw(true); },
   gecask: function (v) { S.cfmGec = v; draw(true); },
   devask: function () { S.cfmDev = true; draw(true); },
   devno: function () { S.cfmDev = false; draw(true); },
@@ -661,6 +669,7 @@ draw(true);
 
 // Kendi ilanının geri sayımı ve 1 → 5 km halkaları (0, 5, 9, 13, 17. saniye)
 setInterval(function () { var t = document.getElementById('mcdt'), b = document.getElementById('mcdb'), w = document.getElementById('mwv'), m = S.pn && S.pn.mine; if (!t || !m || !m._exp) return; var ms = m._exp - Date.now(), el = 20000 - ms, k = el >= 17000 ? 4 : el >= 13000 ? 3 : el >= 9000 ? 2 : el >= 5000 ? 1 : 0; t.textContent = Math.max(0, Math.ceil(ms / 1000)) + ' sn'; if (b) b.style.width = Math.max(0, Math.min(100, el / 200)) + '%'; if (w) Array.prototype.forEach.call(w.children, function (c, ix) { c.className = ix < k ? 'done' : ix === k ? 'cur' : ''; }); }, 250);
+setInterval(function () { if (!S.pn || !S.pn.list) return; S.pn.list.forEach(function (c) { var b = document.getElementById('cb-' + c.id), t = document.getElementById('ct-' + c.id); if (!b || !c._exp) return; var ms = c._exp - Date.now(); b.style.width = Math.max(0, Math.min(100, ms / 200)) + '%'; if (t) t.textContent = Math.max(0, Math.ceil(ms / 1000)) + ' sn'; if (ms <= 0 && !c._gone) { c._gone = true; setTimeout(panoLoad, 400); } }); }, 250);
 setInterval(function () { var r = document.getElementById('cdr'), t = document.getElementById('cdt'), c = S.pn && S.pn.list && S.pn.list[0]; if (!r || !c || !c._exp) return; var ms = c._exp - Date.now(), C = 2 * Math.PI * 22; r.style.strokeDashoffset = (C * (1 - Math.max(0, ms) / 20000)).toFixed(1); if (t) t.textContent = Math.max(0, Math.ceil(ms / 1000)); if (ms <= 0 && !c._gone) { c._gone = true; setTimeout(panoLoad, 400); } }, 250);
 setInterval(function () { var b = document.getElementById('cdb'), t = document.getElementById('cdt'); if (!b || !S.pn) return; var c = S.pn.list && S.pn.list[0]; if (!c || !c._exp) return; var ms = c._exp - Date.now(); b.style.width = Math.max(0, Math.min(100, ms / 200)) + '%'; if (t) t.textContent = Math.max(0, Math.ceil(ms / 1000)) + ' sn'; if (ms <= 0 && !c._gone) { c._gone = true; setTimeout(panoLoad, 400); } }, 500);
 })();
