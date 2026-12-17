@@ -245,6 +245,7 @@ async function durakApi(req, res, p, M, U) {
   if (!st) return J(res, 403, { error: 'Önce bir durağa katıl.' });
   const mine = st.q.find(e => e.uid === U.id), prev = st.q[0] && st.q[0].uid;
   if (p === '/api/durak/take') {
+    if (!U.plaka) return J(res, 409, { error: 'Sıra yalnızca taksiciler içindir. Katipler sırayı izler ve davet gönderebilir.' });
     if (mine) return J(res, 409, { error: 'Zaten sıradasın.' });
     const ins = dkIn(st, U.id, b); if (ins !== true) return J(res, 409, { error: ins === null ? 'Konumun alınamadı. Konum iznini açıp tekrar dene.' : 'Sıra yalnızca durak alanının içinden alınır.' });
     st.q.push({ uid: U.id, ts: t, obj: [], ver: 0, out: 0 }); dkLog(st, dkPl(U.id) + ' sıra aldı'); save(); dkPush(st, prev); return R();
@@ -408,8 +409,8 @@ async function api(req, res, p, url) {
       if (found) return J(res, 409, { error: 'Bu numara kayıtlı. Giriş yapın.' });
       const name = clean(b.name, 60), pl = plateN(b.plaka);
       if (name.split(/\s+/).length < 2 || name.length < 5) return J(res, 400, { error: 'Ad ve soyadınızı girin.' });
-      if (!pl && !(PANO && !String(b.plaka || '').trim())) return J(res, 400, { error: 'Plakayı 34 T 1234 biçiminde girin. Taksici değilseniz boş bırakın.' });
-      if (PANO && !pl && !clean(b.durak, 40)) return J(res, 400, { error: 'Plaka yoksa durak adı ve semtinizi yazın (örn. Sultanahmet Meydan).' });
+      if (!pl && !(PANO && !String(b.plaka || '').trim())) return J(res, 400, { error: 'Plakayı 34 T 1234 biçiminde girin. Katipseniz “Katibim”i seçin.' });
+      if (PANO && !pl && !clean(b.durak, 40)) return J(res, 400, { error: 'Katipler için durak veya semt adı zorunludur (örn. Sultanahmet).' });
       if (!b.ack) return J(res, 400, { error: 'Aydınlatma Metni’ni okuduğunuzu işaretleyin.' });
       if (!b.terms) return J(res, 400, { error: 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul etmeniz gerekir.' });
       if (PANO && !b.loc) return J(res, 400, { error: 'Konum bilginizin devir ilanlarını yakınlığa göre iletmek için işlenmesine açık rıza vermeniz gerekir.' });

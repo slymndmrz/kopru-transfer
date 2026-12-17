@@ -347,3 +347,12 @@ input.fld.dkin{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:
 .btn.okb.sm{padding:9px 14px;font-size:14px;border-radius:10px;width:auto}
 .ilrb{position:absolute;left:0;right:0;bottom:0;height:3px;background:#eef1f4}.ilrb i{display:block;height:100%;background:var(--acc);transition:width .25s linear}
 .ilrd em{font-style:normal;margin-left:6px;background:#eef1f4;color:var(--ink);border-radius:999px;padding:1px 7px;font-size:11.5px}
+
+.rolseg{margin-bottom:2px}
+
+/* Onay kutusu (Devrettim / Yolcuyu aldım): küçük ve sade */
+.cfm{display:grid !important;grid-template-columns:1fr 1fr;gap:8px !important;padding:12px !important;background:#fffaf0 !important;border:1px solid #f3d27a !important;border-radius:14px !important}
+.cfm h2{grid-column:1/-1;margin:0;font-size:16px !important;line-height:1.25}
+.cfm p{grid-column:1/-1;margin:-4px 0 2px !important;font-size:13px !important;color:var(--mut)}
+.cfm .btn{padding:10px 8px !important;font-size:14.5px !important;border-radius:10px !important;min-height:0}
+.cfm .btn.okb{order:2}.cfm .btn.ghost{order:1}
