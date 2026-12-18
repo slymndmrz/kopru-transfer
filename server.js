@@ -776,7 +776,8 @@ function distTo(i, uid) { const p = upos[uid]; return i.lat && p && now() - p.ts
 function tierFor(i, uid) { if (!i.lat) return 1; const d = distTo(i, uid); if (d === null) return 5; return d > 5 ? 99 : Math.max(1, Math.ceil(d)); }
 const CLAIM_FIRST = process.env.APP_CLAIM !== 'ilgi'; // pano: 10 dk, ilk kapan alır (APP_CLAIM=ilgi ile çoklu ilgi)
 const ilanAlive = i => i.status === 'open' && now() - i.ts < RING_MS;
-const ilanVisible = (i, uid) => ilanAlive(i) && tierFor(i, uid) <= radiusNow(i);
+// Katiplerin aracı yoktur: ilan verir (iş paslar) ama ilan almaz.
+const ilanVisible = (i, uid) => ilanAlive(i) && !!(db.users[uid] && db.users[uid].plaka) && tierFor(i, uid) <= radiusNow(i);
 const ilanLive = i => ilanAlive(i) || (i.status === 'claimed' && now() - i.ts < 60 * 60000);
 const MSGS = [];
 function broadcastPano(except, data) { for (const [uid] of clients) { const u = db.users[uid]; if (u && u.status === 'approved' && uid !== except) send(uid, 'pano', data); } }
@@ -827,7 +828,7 @@ async function ilanApi(req, res, p, M, U) {
     const lat = +bb.lat, lng = +bb.lng, ok = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
     const i = { id: rid(5), uid: U.id, yon: bb.yon, semt, sebep, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
     db.ilan.push(i); if (db.ilan.length > 300) db.ilan = db.ilan.slice(-300); save();
-    const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', yon: i.yon, semt: i.semt }); } };
+    const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail || !u.plaka) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', yon: i.yon, semt: i.semt }); } };
     WAVES.forEach(([t, k]) => t === 0 ? notify(k) : setTimeout(() => notify(k), t));
     setTimeout(() => { if (i.status === 'open') { i.status = 'expired'; i.lat = null; i.lng = null; save(); send(i.uid, 'pano', { kind: 'expired' }); broadcastPano(i.uid, { kind: 'gone', id: i.id }); } }, RING_MS + 300);
     return J(res, 200, { mine: ilanView(i, U.id) });
@@ -861,7 +862,8 @@ async function ilanApi(req, res, p, M, U) {
   const m = p.match(/^\/api\/ilan\/([a-f0-9]+)\/(claim|close)$/); const i = m && db.ilan.find(x => x.id === m[1]);
   if (M === 'POST' && i) {
     if (m[2] === 'claim') {
-      if (i.uid === U.id) return J(res, 400, { error: 'Kendi ilanınıza ilgilenemezsiniz.' });
+      if (i.uid === U.id) return J(res, 400, { error: 'Kendi ilanınızı kabul edemezsiniz.' });
+      if (!U.plaka) return J(res, 403, { error: 'Katipler ilan alamaz, yalnızca ilan verebilir.' });
       if (!U.avail) return J(res, 409, { error: 'Çevrimdışısınız.' });
       if (!ilanVisible(i, U.id)) return J(res, 409, { error: i.status === 'claimed' ? 'Başkası aldı.' : 'İlan artık açık değil.' });
       if (limited('ig' + U.id, 40, 3600000)) return J(res, 429, { error: 'Çok fazla deneme.' });
