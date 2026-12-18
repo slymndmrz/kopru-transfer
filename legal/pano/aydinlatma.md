@@ -13,19 +13,20 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. madd
 
 ## 2. Uygulama nedir?
 
-{{ADI}}, lisanslı taksicilerin birbirine "devir ilanı" bıraktığı bir bilgi paylaşım panosudur. Bir taksici, yolculuğu kendisi tamamlamak yerine yolcunun rızasıyla başka bir taksinin devam etmesini istediğinde (ör. ani sağlık sorunu, mola veya yemek ihtiyacı, yorgunluk, vardiya bitişi, araç arızası) ilan verir; yakındaki taksicilerden biri ilanı kabul eder ve yolcuyu devralır. Amaç, yolcunun reddedilmeden, beklemeden ve fazladan ücret ödemeden yoluna devam etmesidir. Uygulama yolcu taşımaz, yolcudan talep almaz, yolcu eşleştirmez, ücret toplamaz veya hesaplamaz. Yolcuların hiçbir bilgisi uygulamada toplanmaz.
+{{ADI}}, ruhsatlı taksi şoförlerinin ve durak katiplerinin birbirine "devir ilanı" bıraktığı bir bilgi paylaşım panosudur. Bir taksici, yolculuğu kendisi tamamlamak yerine yolcunun rızasıyla başka bir taksinin devam etmesini istediğinde (ör. acil bir ihtiyaç, mola veya yemek ihtiyacı, yorgunluk, araç arızası) ilan verir; yakındaki taksicilerden biri ilanı kabul eder ve yolcuyu devralır. Amaç, yolcunun reddedilmeden, beklemeden ve fazladan ücret ödemeden yoluna devam etmesidir. Uygulama yolcu taşımaz, yolcudan talep almaz, yolcuya ulaşmaz, ücret toplamaz veya hesaplamaz. Yolcuya ait hiçbir bilgi işlenmez. Yolcuların hiçbir bilgisi uygulamada toplanmaz.
 
 ## 3. İşlenen kişisel veriler
 
 - **Kimlik:** ad, soyad.
 - **İletişim:** cep telefonu numarası ve isteğe bağlı e-posta adresi.
 - **Giriş bilgisi:** seçtiğiniz şifre, tek yönlü şifrelenmiş (hash) olarak saklanır, kendisi saklanmaz.
-- **Meslek bilgisi:** taksi plakası (taksici değilseniz boş bırakabilirsiniz), durak adı (isteğe bağlı), kurduğunuz odanın adı.
+- **Meslek bilgisi:** taksi plakası (katipseniz plaka yerine durak adı), durak adı, kurduğunuz odanın adı.
+- **Plaka doğrulama:** yönetim ruhsatınızı (İBB karekodu veya belgenin kendisi) görerek plakanızı doğrularsa yalnızca "doğrulandı" bilgisi ve tarihi kaydedilir. Ruhsatın görüntüsü veya kopyası saklanmaz. Bu bilgi, ilanlaşan taksicilere "Plaka doğrulandı" olarak görünür.
 - **Sesli mesajlar:** “Basılı tut ve konuş” düğmesine bastığınızda mikrofon yalnızca o sırada açılır. Sesiniz odadaki üyelere veya ilandaki karşı taksiciye canlı iletilir ve aynı zamanda sesli mesaj olarak kaydedilir. Sesli mesajı yalnızca o odanın üyeleri veya o ilanın iki tarafı dinleyebilir. **Sesli mesajlar 48 saat sonra otomatik silinir.**
 - **Oda mesajları:** sohbet odalarına yazdığınız mesajlar adınız ve plakanızla birlikte odadaki üyelere gösterilir. Mesajlar 48 saat sonra silinir. Bildirilen mesajlar yönetim tarafından incelenir.
-- **İlan bilgisi:** verdiğiniz ilanın yönü (Anadolu/Avrupa), semti, zamanı, durumu ve taksiciyseniz seçtiğiniz devir sebebi (Mola / yemek, Acil ihtiyaç, Yorgunluk / vardiya sonu, Araç arızası, Diğer). Devir sebebi ilanı alan taksiciye gösterilmez, yalnızca kayıtta ve yönetimde durur. Sağlık durumunuzla ilgili ayrıntı istenmez; bu alana sağlık bilgisi yazılmaz.
+- **İlan bilgisi:** verdiğiniz ilanın semti (isteğe bağlı), zamanı, durumu ve taksiciyseniz seçtiğiniz devir sebebi (Mola / yemek, Acil ihtiyaç, Yorgunluk, Araç arızası). Devir sebebi ilanı alan taksiciye gösterilmez, yalnızca kayıtta ve yönetimde durur. Sağlık durumunuzla ilgili ayrıntı istenmez; bu alana sağlık bilgisi yazılmaz.
 - **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum iznini reddederseniz ilanlar sizde en son halkada görünür ve ilanınız konumsuz gider.
-- **Durak sırası:** Bir durağa katılırsanız; durak adı, vardiyanız, sıra alma saatiniz ve sıradaki hareketleriniz (sıra aldı, yolcu aldı, itiraz, konum doğrulama) durağın diğer şoförlerine görünür. Sıra alırken, itiraz ederken ve doğrulama yaparken konumunuzun durak alanının içinde olup olmadığı kontrol edilir. Bu kontrol için konum yalnızca sunucu belleğinde en fazla 2 dakika tutulur, kaydedilmez. Durağın sabit noktası, durağı kuran şoförün o anki konumudur. Duraktan ayrıldığınızda veya hesabınızı sildiğinizde sıra kaydınız silinir, durak hareket kaydında yalnızca adınız kalır.
+- **Durak sırası:** Bir durağa katılırsanız; durak adı, vardiyanız, sıra alma saatiniz ve sıradaki hareketleriniz (sıra aldı, yolcu aldı, itiraz, konum doğrulama) durağın diğer şoförlerine görünür. Sıra alırken, itiraz ederken ve doğrulama yaparken konumunuzun durak alanının içinde olup olmadığı kontrol edilir. Bu kontrol için konum yalnızca sunucu belleğinde en fazla 2 dakika tutulur, kaydedilmez. Durağın sabit noktası, durağı uygulamaya ekleyen şoförün durağın yanındayken bulunduğu konumdur. Duraktan ayrıldığınızda veya hesabınızı sildiğinizde sıra kaydınız silinir, durak hareket kaydında yalnızca adınız kalır.
 - **Destek ve şikâyet:** yönetime yazdığınız mesajlar.
 - **Davet bilgisi:** üyeliğiniz hangi davet koduyla açıldıysa, kodu veren üye ve tarih kaydedilir. Böylece kötüye kullanımda davet zinciri takip edilebilir. Siz de başkasını davet ederseniz kaç kişi davet ettiğiniz size gösterilir.
 - **Acil durum bildirimi:** "ACİL" düğmesine basarsanız telefonunuz 112'yi arar. Aynı anda adınız, plakanız, telefonunuz ve (izin verirseniz) o anki konumunuz yönetime SMS ile iletilir. 112 araması telefonunuzun kendi aramasıdır, Uygulama arama içeriğini görmez.
@@ -52,7 +53,7 @@ Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanma
 ## 6. Verilerin aktarıldığı taraflar
 
 - **İlanını kabul ettiğiniz taksici veya ilanınızı kabul eden taksici:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
-- **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, durağı, ilanın yönü ve semti panoda görünür. Telefon numarası görünmez.
+- **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, plakasının doğrulanıp doğrulanmadığı, durağı ve ilanın semti panoda görünür. Telefon numarası görünmez.
 - **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9'da öngörülen uygun güvenceler çerçevesinde yapılır.
 - **Adres önerisi (Google LLC, ABD):** "Semt veya yer" kutusuna yazdığınız metin, size yer önerisi göstermek için sunucumuz üzerinden Google Places hizmetine gönderilir. Bu sırada adınız, telefonunuz, konumunuz veya hesap bilgileriniz gönderilmez. Kutuya yolcuya ait bilgi yazmayın. Bu aktarım KVKK m.9'da öngörülen güvenceler çerçevesinde yapılır.
 - **Yetkili kamu kurumları:** mevzuatın gerektirdiği hallerde, talep üzerine.
@@ -66,7 +67,7 @@ Verileriniz uygulama üzerinden, sizin girdiğiniz bilgiler ve cihazınızın iz
 ## 8. Saklama süresi
 
 - Hesap bilgileriniz, hesabınız açık kaldığı sürece saklanır. Hesabınızı sildiğinizde bunlar silinir.
-- Yakınlık konumu bellekte en çok 5 dakika tutulur ve saklanmaz. İlan kayıtları (yön, semt, zaman), konum bilgisi silinerek ve kişiyi belirleyemeyecek şekilde saklanabilir. Konum, ilan kapanınca silinir.
+- Yakınlık konumu bellekte en çok 5 dakika tutulur ve saklanmaz. İlan kayıtları (semt, zaman, sebep), konum bilgisi silinerek ve kişiyi belirleyemeyecek şekilde saklanabilir. Konum, ilan kapanınca silinir.
 - Destek mesajları hesabınızla birlikte silinir.
 - Trafik bilgisi (IP, tarih-saat, işlem) 5651 sayılı Kanun gereği 1 yıl saklanır, sonra otomatik silinir. Bu kayıtlar değiştirilemeyecek şekilde tutulur ve yalnızca yetkili kurumların talebiyle paylaşılır.
 - Veri kaybını önlemek için veritabanının şifreli yedeği alınır: sunucuda son 7 günlük kopya tutulur, haftada bir de güçlü bir şifreyle (AES-256) şifrelenmiş kopya veri sorumlusunun e-posta adresine gönderilir. Yedekler yalnızca geri yükleme için kullanılır; silinen hesaplar yeni yedeklerden de düşer.

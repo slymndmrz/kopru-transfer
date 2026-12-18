@@ -22,6 +22,6 @@ Açık bir ilanınız veya kabul ettiğiniz ilanlardaki kaydınız silinir.
 
 ## Neler saklanabilir
 
-İlan kayıtları (yön, semt, tarih), sizi belirleyemeyecek şekilde anonim hale getirilerek saklanabilir. İlan konumu silinir.
+İlan kayıtları (semt, tarih), sizi belirleyemeyecek şekilde anonim hale getirilerek saklanabilir. İlan konumu silinir.
 
 Ayrıntılar için [Aydınlatma Metni](/aydinlatma) ve [Gizlilik Politikası](/gizlilik) sayfalarına bakın.

@@ -20,7 +20,7 @@ const PANO = process.env.APP_MODE === 'pano'; // devir panosu: eşleştirme, ça
 const BRAND = { name: process.env.APP_NAME || (PANO ? 'Taksi Transfer' : 'Köprü Transfer'), short: process.env.APP_SHORT || (process.env.APP_NAME || (PANO ? 'Taksi' : 'Köprü')).split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
 const BRAND_DIR = path.join(DATA, 'brand');
 const brandSub = t => t.replace(/Köprü Transfer/g, BRAND.name);
-const LEGAL_V = '2026-12-18';
+const LEGAL_V = '2026-12-18.2';
 const LEGAL_VARS = { ADI: BRAND.name, SURUM: LEGAL_V, SORUMLU: process.env.CONTROLLER_NAME || '[VERİ SORUMLUSU ADI SOYADI]', ADRES: process.env.CONTROLLER_ADDR || '[ADRES]', EPOSTA: process.env.CONTROLLER_EMAIL || '[E-POSTA]', TEL: process.env.SUPPORT_PHONE || '', DESTEK: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '[DESTEK E-POSTASI]', BARINDIRMA: process.env.HOST_NAME || '[BARINDIRMA SAĞLAYICISI]', BARINDIRMA_ULKE: process.env.HOST_COUNTRY || '[ÜLKE]' };
 const LEGAL = { aydinlatma: 'Aydınlatma Metni', 'acik-riza': 'Açık Rıza Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
 const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -192,7 +192,7 @@ function invPrune() { const t = now() - 30 * 864e5; for (const c in (db.invites 
 // ---------- Devir sebebi ----------
 // Taksiciler (plakası olan) ilan verirken sebep seçer. Katipler (plakasız) seçmez.
 // Sebep yalnızca kayıtta ve yönetici panelinde durur; ilanı alan taksici görmez. Sağlık ayrıntısı istenmez (KVKK özel nitelikli veri).
-const SEBEP = { mola: 'Mola / yemek', acil: 'Acil ihtiyaç', yorgun: 'Yorgunluk / vardiya sonu', ariza: 'Araç arızası', diger: 'Diğer' };
+const SEBEP = { mola: 'Mola / yemek', acil: 'Acil ihtiyaç', yorgun: 'Yorgunluk', ariza: 'Araç arızası' };
 // ---------- Durak sırası ----------
 // Sıra sunucuda tutulur, sıra saati sunucunun saatidir. Sıra yalnızca durak alanının içinden alınır.
 // Durağa yalnızca davetle (6 haneli, 10 dk geçerli, tek kullanımlık kod veya QR) girilir.
@@ -246,7 +246,7 @@ async function durakApi(req, res, p, M, U) {
   if (p === '/api/durak/found') {
     if (st) return J(res, 409, { error: 'Zaten bir durağa kayıtlısın. Önce ayrıl.' });
     const nm = clean(b.name, 30); if (nm.length < 3) return J(res, 400, { error: 'Durak adı en az 3 harf olmalı.' });
-    if (limited('df' + U.id, 3, 86400000)) return J(res, 429, { error: 'Bugün çok fazla durak kuruldu.' });
+    if (limited('df' + U.id, 3, 86400000)) return J(res, 429, { error: 'Bugün çok fazla durak eklendi.' });
     const pos = dkPosOf(U.id, b); if (!pos) return J(res, 400, { error: 'Konumun alınamadı. Durağın yanında konum iznini açıp tekrar dene.' });
     const id = rid(5); db.duraks[id] = { id, name: nm, lat: pos.lat, lng: pos.lng, radius: [40, 60, 100].includes(+b.radius) ? +b.radius : 60, tol: 3, thr: 2, founder: U.id, q: [], inv: [], dep: [], log: [], ts: t };
     db.dmem[U.id] = { sid: id, v: dkVar(b.vardiya), role: 'kurucu', ts: t }; U.durak = nm; dkLog(db.duraks[id], U.name + ' durağı kurdu'); save(); return R();
@@ -653,10 +653,10 @@ function transferAct(req, res, U, t, act, B) {
 async function admin(req, res, p, M) {
   const B = M === 'POST' ? JSON.parse((await body(req, 20000)).toString() || '{}') : {};
   if (M === 'GET' && p === '/api/admin/state') {
-    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, lic: u.lic, card: u.card, code: u.role === 'K' ? u.code : undefined, count: (u.nA || 0) + (u.nB || 0), rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, created: u.created, online: !!(clients.get(u.id) && clients.get(u.id).size) }));
+    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, lic: u.lic, card: u.card, code: u.role === 'K' ? u.code : undefined, count: (u.nA || 0) + (u.nB || 0), rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, created: u.created, verified: u.verified || 0, invitedBy: u.invitedBy ? ((db.users[u.invitedBy] || {}).name || 'Yönetim') : '', online: !!(clients.get(u.id) && clients.get(u.id).size) }));
     const transfers = Object.values(db.transfers).sort((a, b) => b.created - a.created).slice(0, 40).map(t => ({ id: t.id, a: (db.users[t.a] || {}).name, b: (db.users[t.b] || {}).name, semt: t.semt, status: t.status, km: t.km, tutar: t.tutar, flag: t.flag, created: t.created }));
     const threads = Object.keys(db.support).filter(id => db.users[id] && db.support[id].m.length).map(id => { const th = db.support[id], l = th.m[th.m.length - 1]; return { id, name: db.users[id].name, phone: db.users[id].phone, last: l.t, lastFrom: l.f, ts: l.ts, unread: th.a }; }).sort((a, b) => b.ts - a.ts);
-    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, yon: i.yon, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
+    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
   }
   if (M === 'GET' && p.startsWith('/api/admin/lastotp/') && SMS === 'log') return J(res, 200, { code: lastCode.get(p.slice(19)) || null });
   if (M === 'GET' && p.startsWith('/api/admin/lic/')) {
@@ -675,6 +675,8 @@ async function admin(req, res, p, M) {
     db.roomrep = db.roomrep.filter(r => r.mid !== B.mid); save(); for (const [uid] of clients) send(uid, 'room', { room: B.room, del: B.mid }); return J(res, 200, { ok: 1 });
   }
   if (M === 'GET' && p === '/api/admin/trafik') { tFlush(); const d = String(new URL(req.url, 'http://x').searchParams.get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return J(res, 200, { days: fs.readdirSync(TDIR).filter(f => f.endsWith('.log')).map(f => f.slice(0, 10)).sort().reverse() }); let b; try { b = fs.readFileSync(tFile(d)); } catch (e) { return J(res, 404, { error: 'Bu güne ait kayıt yok.' }); } res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="trafik-' + d + '.log"' }); return res.end(b); }
+  // Plaka doğrulama: yönetim, taksicinin ruhsatındaki İBB karekodunu (veya ruhsatı) görerek işaretler. Belge görüntüsü saklanmaz; yalnızca doğrulandı bilgisi, tarihi tutulur.
+  if (M === 'POST' && p === '/api/admin/verify') { const u = db.users[B.id]; if (!u) return J(res, 404, { error: 'Kullanıcı yok.' }); if (B.v) { u.verified = now(); } else delete u.verified; save(); return J(res, 200, { ok: 1 }); }
   if (M === 'POST' && p === '/api/admin/dk') {
     dkDb(); const st = db.duraks[B.sid]; if (!st) return J(res, 404, { error: 'Durak yok.' });
     if (B.op === 'unqueue') { dkRemove(st, B.uid, 'yönetim tarafından sıradan çıkarıldı'); }
@@ -727,7 +729,7 @@ for (const id in db.users) { const u = db.users[id], t = u.active && db.transfer
 for (const id in db.transfers) { const t = db.transfers[id]; if (t.status === 'searching') { t.status = 'nomatch'; } }
 save();
 // ---------- odalar (yazılı sohbet) ----------
-const DEF_ROOMS = [{ id: 'genel', name: 'Genel sohbet' }, { id: 'avrupa', name: 'Avrupa yakası' }, { id: 'anadolu', name: 'Anadolu yakası' }, { id: 'ist', name: 'İstanbul Havalimanı' }, { id: 'saw', name: 'Sabiha Gökçen Havalimanı' }, { id: 'gece', name: 'Gece ekibi' }];
+const DEF_ROOMS = [{ id: 'genel', name: 'Genel sohbet' }, { id: 'ist', name: 'İstanbul Havalimanı' }, { id: 'saw', name: 'Sabiha Gökçen Havalimanı' }, { id: 'gece', name: 'Gece ekibi' }];
 const ROOM_KEEP = 48 * 3600000, MAX_ROOMS = 300, lastVoice = {};
 const VDIR = path.join(DATA, 'voice'); try { fs.mkdirSync(VDIR, { recursive: true }); } catch (e) { }
 const VEXT = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3', 'audio/aac': 'aac', 'audio/x-m4a': 'm4a', 'audio/wav': 'wav', 'audio/x-wav': 'wav' };
@@ -739,6 +741,7 @@ setInterval(vSweep, 600000).unref(); setTimeout(vSweep, 5000).unref();
 const ROOM_IDLE = 24 * 3600000; // kullanıcı odası 24 saat sessiz kalırsa kendiliğinden kapanır
 function roomList() {
   if (!db.roomList) db.roomList = DEF_ROOMS.map(r => ({ id: r.id, name: r.name, by: null, ts: 0, def: true, base: true }));
+  if (!db.roomV3) { db.roomV3 = 1; db.roomList = db.roomList.filter(r => r.id !== 'avrupa' && r.id !== 'anadolu'); }
   if (!db.roomV2) { db.roomV2 = 1; db.roomList = db.roomList.filter(r => r.id !== 'havalimani'); DEF_ROOMS.forEach(d => { const r = db.roomList.find(x => x.id === d.id); if (r) { r.base = true; r.def = true; } else db.roomList.push({ id: d.id, name: d.name, by: null, ts: 0, def: true, base: true }); }); const o = DEF_ROOMS.map(d => d.id); db.roomList.sort((a, b) => (o.indexOf(a.id) + 1 || 99) - (o.indexOf(b.id) + 1 || 99)); save(); }
   const t = now() - ROOM_IDLE, gone = db.roomList.filter(r => !r.def && Math.max(r.ts || 0, r.act || 0) < t);
   if (gone.length) { db.roomList = db.roomList.filter(r => !gone.includes(r)); gone.forEach(r => { delete db.rooms[r.id]; if (db.roomMem) delete db.roomMem[r.id]; }); save(); }
@@ -817,9 +820,9 @@ function broadcastPano(except, data) { for (const [uid] of clients) { const u = 
 function ilanView(i, uid) {
   const po = db.users[i.uid] || {}, mine = i.uid === uid, ok = !mine && (i.ilgi || []).includes(uid);
   const dk = !mine && !ok ? distTo(i, uid) : null;
-  const o = { id: i.id, yon: i.yon, semt: i.semt, ts: i.ts, left: Math.max(0, RING_MS - (now() - i.ts)), km: dk === null ? null : Math.round(dk * 10) / 10, status: i.status, mine, ilgilendi: ok, by: { name: po.name, plaka: po.plaka, durak: po.durak }, hasPin: !!(i.lat && i.lng) };
-  if (mine) { o.ilgi = (i.ilgi || []).map(id => db.users[id]).filter(Boolean).map(u => ({ name: u.name, plaka: u.plaka, phone: u.phone, durak: u.durak || '' })); if (i.sebep) o.sebep = i.sebep; } // sebep yalnızca ilan sahibine
-  if (ok) { o.other = { name: po.name, plaka: po.plaka, phone: po.phone }; if (i.lat && i.lng) o.pin = { lat: i.lat, lng: i.lng }; }
+  const o = { id: i.id, semt: i.semt, ts: i.ts, left: Math.max(0, RING_MS - (now() - i.ts)), km: dk === null ? null : Math.round(dk * 10) / 10, status: i.status, mine, ilgilendi: ok, by: { name: po.name, plaka: po.plaka, durak: po.durak, ok: !!po.verified }, hasPin: !!(i.lat && i.lng) };
+  if (mine) { o.ilgi = (i.ilgi || []).map(id => db.users[id]).filter(Boolean).map(u => ({ name: u.name, plaka: u.plaka, phone: u.phone, durak: u.durak || '', ok: !!u.verified })); if (i.sebep) o.sebep = i.sebep; } // sebep yalnızca ilan sahibine
+  if (ok) { o.other = { name: po.name, plaka: po.plaka, phone: po.phone, ok: !!po.verified }; if (i.lat && i.lng) o.pin = { lat: i.lat, lng: i.lng }; }
   return o;
 }
 async function ilanApi(req, res, p, M, U) {
@@ -852,16 +855,15 @@ async function ilanApi(req, res, p, M, U) {
   if (M === 'POST' && p === '/api/ilan') {
     if (limited('il' + U.id, 8, 3600000)) return J(res, 429, { error: 'Saatte en fazla 8 ilan verebilirsiniz.' });
     if (mine()) return J(res, 409, { error: 'Açık bir ilanınız var. Önce onu kapatın.' });
-    if (!['an', 'av'].includes(bb.yon)) return J(res, 400, { error: 'Yönü seçin.' });
     const semt = clean(bb.semt, 40); // isteğe bağlı: adressiz çağrı olabilir
     if (!U.avail) return J(res, 409, { error: 'Önce çevrimiçi olun.' });
     if (bb.inf !== true) return J(res, 400, { error: 'Yolcuyu bilgilendirdiğinizi onaylayın.' });
     const sebep = SEBEP[bb.sebep] ? bb.sebep : null;
     if (U.plaka && !sebep) return J(res, 400, { error: 'Devir sebebini seçin.' });
     const lat = +bb.lat, lng = +bb.lng, ok = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
-    const i = { id: rid(5), uid: U.id, yon: bb.yon, semt, sebep, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
+    const i = { id: rid(5), uid: U.id, semt, sebep, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
     db.ilan.push(i); if (db.ilan.length > 300) db.ilan = db.ilan.slice(-300); save();
-    const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail || !u.plaka) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', yon: i.yon, semt: i.semt }); } };
+    const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail || !u.plaka) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', semt: i.semt }); } };
     WAVES.forEach(([t, k]) => t === 0 ? notify(k) : setTimeout(() => notify(k), t));
     setTimeout(() => { if (i.status === 'open') { i.status = 'expired'; i.lat = null; i.lng = null; save(); send(i.uid, 'pano', { kind: 'expired' }); broadcastPano(i.uid, { kind: 'gone', id: i.id }); } }, RING_MS + 300);
     return J(res, 200, { mine: ilanView(i, U.id) });
