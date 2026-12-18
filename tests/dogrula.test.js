@@ -1,0 +1,24 @@
+const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
+const D=fs.mkdtempSync(path.join(os.tmpdir(),'kt'));
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4591',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
+let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4591';
+const req=(m,p,b,ck,h)=>fetch(B+p,{method:m,headers:Object.assign({'content-type':'application/json',cookie:ck||''},h||{}),body:b?JSON.stringify(b):undefined}).then(async r=>({s:r.status,j:await r.json().catch(()=>({})),c:(r.headers.get('set-cookie')||'').split(';')[0]}));
+const A=(p,b)=>req(b?'POST':'GET','/api/admin/'+p,b,'',{'x-admin':'adm1234567'});
+const reg=(n,ph,pl)=>req('POST','/api/register',{name:n,phone:ph,plaka:pl,durak:'',pin:'Taksi.2026a',ack:true,terms:true,loc:true});
+const P={lat:41.08,lng:29.03};
+setTimeout(async()=>{try{
+ const a=(await reg('Ali Kaya','05301000011','34 T 1101')).c, b=(await reg('Veli Yılmaz','05301000012','34 T 1102')).c;
+ await req('POST','/api/avail',{avail:true},a);await req('POST','/api/avail',{avail:true},b);
+ await req('POST','/api/pos',{...P,acc:10},a);await req('POST','/api/pos',{...P,acc:10},b);
+ let r=await req('POST','/api/ilan',{semt:'Kadıköy',inf:true,sebep:'mola',lat:P.lat,lng:P.lng},a);t(r.s===200,'ilan without direction accepted');
+ t(r.j.mine&&!('yon' in r.j.mine),'no direction field in ilan');
+ r=await req('POST','/api/ilan',{semt:'x',inf:true,sebep:'diger'},b);t(r.s===400,'"Diğer" reason refused');
+ r=await req('GET','/api/ilan',null,b);const il=r.j.list[0];t(il&&il.by.ok===false,'unverified badge shown to taker');
+ r=await A('state');const ua=r.j.users.find(u=>u.plaka==='34 T 1101');t(ua&&!ua.verified,'admin sees unverified');
+ await A('verify',{id:ua.id,v:true});r=await req('GET','/api/ilan',null,b);t(r.j.list[0].by.ok===true,'verified badge after admin check');
+ r=await A('state');t(r.j.users.find(u=>u.id===ua.id).verified>0,'admin sees verified date');
+ await A('verify',{id:ua.id,v:false});r=await A('state');t(!r.j.users.find(u=>u.id===ua.id).verified,'admin can undo');
+ r=await req('GET','/api/rooms',null,a);t(!r.j.rooms.some(x=>/Avrupa|Anadolu/.test(x.name)),'no side rooms');
+ r=await req('GET','/api/legal/kullanim');t(!/taksimetre açılmadan/.test(r.j.html)&&/hiçbir ad altında para/.test(r.j.html),'legal fixes present');
+ r=await req('GET','/api/legal/aydinlatma');t(!/Anadolu|Avrupa|lisanslı/.test(r.j.html),'no side wording in notice');
+}catch(e){console.log(e);bad++}sv.kill();console.log('ok',ok,'bad',bad);process.exit(0)},900);

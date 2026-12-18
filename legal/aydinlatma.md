@@ -2,7 +2,7 @@
 
 Sürüm: {{SURUM}}
 
-Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, Köprü Transfer uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini anlatır. Bu metin bir onay metni değildir, yalnızca bilgilendirmedir.
+Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. maddesi uyarınca, {{ADI}} uygulamasını kullanırken kişisel verilerinizin nasıl işlendiğini anlatır. Bu metin bir onay metni değildir, yalnızca bilgilendirmedir.
 
 ## 1. Veri sorumlusu
 
@@ -13,30 +13,33 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. madd
 
 ## 2. Uygulama nedir?
 
-Köprü Transfer, trafik nedeniyle karşı yakaya geçmek istemeyen bir taksicinin, yolcuyu bulunduğu yerde karşı yakadaki başka bir taksiciye devretmesini sağlayan bir aracı uygulamadır. Uygulama yolcu taşımaz ve ücret toplamaz. Ücret, taksiciler arasında elden ödenir.
+{{ADI}}, ruhsatlı taksi şoförlerinin ve durak katiplerinin birbirine "devir ilanı" bıraktığı bir bilgi paylaşım panosudur. Bir taksici, yolculuğu kendisi tamamlamak yerine yolcunun rızasıyla başka bir taksinin devam etmesini istediğinde (ör. acil bir ihtiyaç, mola veya yemek ihtiyacı, yorgunluk, araç arızası) ilan verir; yakındaki taksicilerden biri ilanı kabul eder ve yolcuyu devralır. Amaç, yolcunun reddedilmeden, beklemeden ve fazladan ücret ödemeden yoluna devam etmesidir. Uygulama yolcu taşımaz, yolcudan talep almaz, yolcuya ulaşmaz, ücret toplamaz veya hesaplamaz. Yolcuya ait hiçbir bilgi işlenmez. Yolcuların hiçbir bilgisi uygulamada toplanmaz.
 
 ## 3. İşlenen kişisel veriler
 
 - **Kimlik:** ad, soyad.
-- **İletişim:** cep telefonu numarası.
-- **Meslek ve araç bilgisi:** taksi plakası, durak adı, katip hesapları için görev yeri.
-- **Belge görüntüsü:** yüklediğiniz şoför kartı ve taksi ruhsatı fotoğrafları.
-- **Konum:** uygulama açıkken cihazınızın anlık konumu. Yalnızca son konum tutulur, konum geçmişi tutulmaz. Bir transfer başladığında yolcunun alınacağı nokta transfer kaydında saklanır.
-- **İşlem bilgisi:** transfer kayıtları (semt, süre, GPS ile hesaplanan mesafe, girilen tutar, yolcunun gideceği adres), puanlar, rozet bilgisi.
-- **Destek ve şikâyet:** yönetime yazdığınız mesajlar ve şikâyet bildirimleri.
-- **Acil durum bildirimi:** "ACİL" düğmesine bastığınızda adınız, plakanız, telefonunuz, konumunuz ve varsa eşleştiğiniz kişinin bilgisi yönetime iletilir ve yönetim hattına SMS ile bildirilir.
-- **Sesli konuşma:** eşleşme sırasında bas-konuş ile gönderdiğiniz kısa ses mesajları karşı tarafa iletilir. Ses kaydı sunucuda saklanmaz.
+- **İletişim:** cep telefonu numarası ve isteğe bağlı e-posta adresi.
+- **Giriş bilgisi:** seçtiğiniz şifre, tek yönlü şifrelenmiş (hash) olarak saklanır, kendisi saklanmaz.
+- **Meslek bilgisi:** taksi plakası (katipseniz plaka yerine durak adı), durak adı, kurduğunuz odanın adı.
+- **Plaka doğrulama:** yönetim ruhsatınızı (İBB karekodu veya belgenin kendisi) görerek plakanızı doğrularsa yalnızca "doğrulandı" bilgisi ve tarihi kaydedilir. Ruhsatın görüntüsü veya kopyası saklanmaz. Bu bilgi, ilanlaşan taksicilere "Plaka doğrulandı" olarak görünür.
+- **Sesli mesajlar:** “Basılı tut ve konuş” düğmesine bastığınızda mikrofon yalnızca o sırada açılır. Sesiniz odadaki üyelere veya ilandaki karşı taksiciye canlı iletilir ve aynı zamanda sesli mesaj olarak kaydedilir. Sesli mesajı yalnızca o odanın üyeleri veya o ilanın iki tarafı dinleyebilir. **Sesli mesajlar 48 saat sonra otomatik silinir.**
+- **Oda mesajları:** sohbet odalarına yazdığınız mesajlar adınız ve plakanızla birlikte odadaki üyelere gösterilir. Mesajlar 48 saat sonra silinir. Bildirilen mesajlar yönetim tarafından incelenir.
+- **İlan bilgisi:** verdiğiniz ilanın semti (isteğe bağlı), zamanı, durumu ve taksiciyseniz seçtiğiniz devir sebebi (Mola / yemek, Acil ihtiyaç, Yorgunluk, Araç arızası). Devir sebebi ilanı alan taksiciye gösterilmez, yalnızca kayıtta ve yönetimde durur. Sağlık durumunuzla ilgili ayrıntı istenmez; bu alana sağlık bilgisi yazılmaz.
+- **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum iznini reddederseniz ilanlar sizde en son halkada görünür ve ilanınız konumsuz gider.
+- **Durak sırası:** Bir durağa katılırsanız; durak adı, vardiyanız, sıra alma saatiniz ve sıradaki hareketleriniz (sıra aldı, yolcu aldı, itiraz, konum doğrulama) durağın diğer şoförlerine görünür. Sıra alırken, itiraz ederken ve doğrulama yaparken konumunuzun durak alanının içinde olup olmadığı kontrol edilir. Bu kontrol için konum yalnızca sunucu belleğinde en fazla 2 dakika tutulur, kaydedilmez. Durağın sabit noktası, durağı uygulamaya ekleyen şoförün durağın yanındayken bulunduğu konumdur. Duraktan ayrıldığınızda veya hesabınızı sildiğinizde sıra kaydınız silinir, durak hareket kaydında yalnızca adınız kalır.
+- **Destek ve şikâyet:** yönetime yazdığınız mesajlar.
+- **Davet bilgisi:** üyeliğiniz hangi davet koduyla açıldıysa, kodu veren üye ve tarih kaydedilir. Böylece kötüye kullanımda davet zinciri takip edilebilir. Siz de başkasını davet ederseniz kaç kişi davet ettiğiniz size gösterilir.
+- **Acil durum bildirimi:** "ACİL" düğmesine basarsanız telefonunuz 112'yi arar. Aynı anda adınız, plakanız, telefonunuz ve (izin verirseniz) o anki konumunuz yönetime SMS ile iletilir. 112 araması telefonunuzun kendi aramasıdır, Uygulama arama içeriğini görmez.
 - **Teknik kayıt:** IP adresi, oturum bilgisi, cihaz ve tarayıcı bilgisi, metinleri okuduğunuza dair onay kaydı (tarih, sürüm).
 
-Yolcuların adı, telefonu veya kimliği uygulamada toplanmaz.
+- **Trafik bilgisi (5651 sayılı Kanun):** Uygulamaya yaptığınız her bağlantının IP adresi, tarih ve saati, istenen adres, işlem türü ve sonucu kaydedilir. Bu kayıt yer sağlayıcı olarak kanunen tutulur, içerik (mesaj veya ses) içermez.
+
+Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanmaz. Ses yalnızca sizin gönderdiğiniz sesli mesajlar olarak, 48 saat saklanır.
 
 ## 4. Verilerin işlenme amaçları
 
-- Üyeliğinizi oluşturmak, belgenizi doğrulamak ve hesabınızı yönetmek.
-- Yakınınızdaki müsait taksicilere transfer çağrısı göndermek ve eşleşmeyi sağlamak.
-- Eşleşen taraflara birbirlerinin adını, plakasını, durağını ve iletişim bilgisini göstermek.
-- Yolculuk mesafesini ve girilen tutarı kontrol etmek, hatalı veya hileli kayıtları incelemek.
-- Puanlama ve rozet sistemini işletmek.
+- Üyeliğinizi oluşturmak ve hesabınızı yönetmek.
+- Devir ilanlarını yakındaki taksicilere göstermek ve ilanı kabul eden taksici ile ilan sahibinin birbirine ulaşmasını sağlamak.
 - Destek taleplerinizi ve şikâyetleri yanıtlamak.
 - Uygulamanın güvenliğini sağlamak, kötüye kullanımı önlemek.
 - Hukuki yükümlülüklerimizi yerine getirmek.
@@ -44,15 +47,15 @@ Yolcuların adı, telefonu veya kimliği uygulamada toplanmaz.
 ## 5. Hukuki sebepler
 
 - Kullanım koşullarından doğan hizmetin kurulması ve yerine getirilmesi (KVKK m.5/2-c).
-- Hukuki yükümlülüğün yerine getirilmesi (KVKK m.5/2-ç).
+- Hukuki yükümlülüğün yerine getirilmesi (KVKK m.5/2-ç), özellikle 5651 sayılı Kanun kapsamında trafik bilgisinin saklanması.
 - Uygulamanın güvenliği ve kötüye kullanımın önlenmesi gibi meşru menfaatlerimiz (KVKK m.5/2-f).
-- Duyuru ve bilgilendirme bildirimleri için yalnızca ayrıca verdiğiniz açık rıza (KVKK m.5/1). Bu rıza isteğe bağlıdır, vermemeniz uygulamayı kullanmanızı etkilemez.
 
 ## 6. Verilerin aktarıldığı taraflar
 
-- **Eşleştiğiniz taksici veya katip:** ad, soyad, plaka, durak, puan, telefon numarası ve eşleşme süresince yaklaşık konum. Telefon numarası, transferin bitişinden 60 dakika sonra karşı tarafa gösterilmez.
+- **İlanını kabul ettiğiniz taksici veya ilanınızı kabul eden taksici:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
+- **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, plakasının doğrulanıp doğrulanmadığı, durağı ve ilanın semti panoda görünür. Telefon numarası görünmez.
 - **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9'da öngörülen uygun güvenceler çerçevesinde yapılır.
-- **SMS hizmet sağlayıcısı:** doğrulama kodunu göndermek için telefon numaranız Türkiye’de lisanslı bir SMS firmasına iletilir.
+- **Adres önerisi (Google LLC, ABD):** "Semt veya yer" kutusuna yazdığınız metin, size yer önerisi göstermek için sunucumuz üzerinden Google Places hizmetine gönderilir. Bu sırada adınız, telefonunuz, konumunuz veya hesap bilgileriniz gönderilmez. Kutuya yolcuya ait bilgi yazmayın. Bu aktarım KVKK m.9'da öngörülen güvenceler çerçevesinde yapılır.
 - **Yetkili kamu kurumları:** mevzuatın gerektirdiği hallerde, talep üzerine.
 
 Verileriniz reklam amacıyla üçüncü kişilere satılmaz veya paylaşılmaz.
@@ -63,10 +66,12 @@ Verileriniz uygulama üzerinden, sizin girdiğiniz bilgiler ve cihazınızın iz
 
 ## 8. Saklama süresi
 
-- Hesap bilgileriniz ve belge görüntünüz, hesabınız açık kaldığı sürece saklanır. Hesabınızı sildiğinizde bunlar silinir.
-- Transfer kayıtları, kişiyi belirleyemeyecek şekilde anonim hale getirilerek saklanabilir.
+- Hesap bilgileriniz, hesabınız açık kaldığı sürece saklanır. Hesabınızı sildiğinizde bunlar silinir.
+- Yakınlık konumu bellekte en çok 5 dakika tutulur ve saklanmaz. İlan kayıtları (semt, zaman, sebep), konum bilgisi silinerek ve kişiyi belirleyemeyecek şekilde saklanabilir. Konum, ilan kapanınca silinir.
 - Destek mesajları hesabınızla birlikte silinir.
-- Hukuken saklanması gereken veriler, ilgili süre boyunca saklanır.
+- Trafik bilgisi (IP, tarih-saat, işlem) 5651 sayılı Kanun gereği 1 yıl saklanır, sonra otomatik silinir. Bu kayıtlar değiştirilemeyecek şekilde tutulur ve yalnızca yetkili kurumların talebiyle paylaşılır.
+- Veri kaybını önlemek için veritabanının şifreli yedeği alınır: sunucuda son 7 günlük kopya tutulur, haftada bir de güçlü bir şifreyle (AES-256) şifrelenmiş kopya veri sorumlusunun e-posta adresine gönderilir. Yedekler yalnızca geri yükleme için kullanılır; silinen hesaplar yeni yedeklerden de düşer.
+- Hukuken saklanması gereken diğer veriler, ilgili süre boyunca saklanır.
 
 ## 9. Haklarınız (KVKK m.11)
 

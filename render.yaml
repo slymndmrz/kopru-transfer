@@ -12,8 +12,6 @@ services:
       mountPath: /var/data
       sizeGB: 1
     envVars:
-      - key: APP_MODE
-        value: pano
       - key: APP_NAME
         value: Taksi Transfer
       - key: DATA_DIR

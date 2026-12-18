@@ -1,25 +1,24 @@
 'use strict';
-// Köprü Transfer - pilot sunucusu. Sıfır bağımlılık: yalnızca Node 18+ gerekir.
+// Taksi Transfer - sunucu. Sıfır bağımlılık: yalnızca Node 18+ gerekir.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const PORT = +process.env.PORT || 3000;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUB = path.join(__dirname, 'public');
 let ADMIN = process.env.ADMIN_PASS;
 if (!ADMIN) { ADMIN = crypto.randomBytes(5).toString('hex'); console.log('ADMIN_PASS tanımlı değil. Geçici yönetici şifresi:', ADMIN); }
-fs.mkdirSync(path.join(DATA, 'uploads'), { recursive: true });
 const DBF = path.join(DATA, 'db.json');
-const DEF = { radiusKm: 2, wideKm: 5, callSec: 10, tAcilis: 0, tKm: 39, tDk: 0, tBekle: 30, tTol: 15, tGece: 0, geceBas: 0, geceBit: 6, tTarih: 0, katipFee: 100, locFreshSec: 180, sosPhone: process.env.SOS_PHONE || '5428489271' };
-let db = { users: {}, sessions: {}, transfers: {}, reports: [], support: {}, sos: [], tlog: [], ilan: [], rooms: {}, roomMem: {}, roomrep: [], settings: Object.assign({}, DEF) };
+const DEF = { sosPhone: process.env.SOS_PHONE || '5428489271' };
+let db = { users: {}, sessions: {}, reports: [], support: {}, sos: [], tlog: [], ilan: [], rooms: {}, roomMem: {}, roomrep: [], settings: Object.assign({}, DEF) };
 try { const j = JSON.parse(fs.readFileSync(DBF, 'utf8')); db = Object.assign(db, j); db.support = db.support || {}; db.settings = Object.assign({}, DEF, j.settings || {}); db.tlog = db.tlog || []; db.sos = db.sos || []; db.ilan = db.ilan || []; db.rooms = db.rooms || {}; db.roomrep = db.roomrep || []; if (j.settings && j.settings.tariffLo && j.settings.tKm === undefined) db.settings.tKm = Math.round((j.settings.tariffLo + j.settings.tariffHi) / 2); delete db.settings.tariffLo; delete db.settings.tariffHi; } catch (e) { }
 let saveT = null;
 function save() { if (saveT) return; saveT = setTimeout(() => { saveT = null; const tmp = DBF + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(db)); fs.renameSync(tmp, DBF); }, 300); }
 const now = () => Date.now();
 // ---------- yasal metinler ----------
 // ---------- marka (her kurulum kendi adı ve rengiyle çalışır) ----------
-const PANO = process.env.APP_MODE === 'pano'; // devir panosu: eşleştirme, çağrı dağıtımı, tutar ve belge yok
-const BRAND = { name: process.env.APP_NAME || (PANO ? 'Taksi Transfer' : 'Köprü Transfer'), short: process.env.APP_SHORT || (process.env.APP_NAME || (PANO ? 'Taksi' : 'Köprü')).split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
+const PANO = true; // Yalnızca devir panosu: yolcu eşleştirme, çağrı dağıtımı, tutar ve belge yoktur.
+const BRAND = { name: process.env.APP_NAME || 'Taksi Transfer', short: process.env.APP_SHORT || (process.env.APP_NAME || 'Taksi').split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
 const BRAND_DIR = path.join(DATA, 'brand');
-const brandSub = t => t.replace(/Köprü Transfer/g, BRAND.name);
+const brandSub = t => t.replace(/Taksi Transfer/g, BRAND.name);
 const LEGAL_V = '2026-12-18.2';
 const LEGAL_VARS = { ADI: BRAND.name, SURUM: LEGAL_V, SORUMLU: process.env.CONTROLLER_NAME || '[VERİ SORUMLUSU ADI SOYADI]', ADRES: process.env.CONTROLLER_ADDR || '[ADRES]', EPOSTA: process.env.CONTROLLER_EMAIL || '[E-POSTA]', TEL: process.env.SUPPORT_PHONE || '', DESTEK: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '[DESTEK E-POSTASI]', BARINDIRMA: process.env.HOST_NAME || '[BARINDIRMA SAĞLAYICISI]', BARINDIRMA_ULKE: process.env.HOST_COUNTRY || '[ÜLKE]' };
 const LEGAL = { aydinlatma: 'Aydınlatma Metni', 'acik-riza': 'Açık Rıza Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
@@ -40,7 +39,7 @@ function mdHtml(md) {
 }
 const pwOk = x => { x = String(x || ''); return x.length >= 8 && x.length <= 64 && /\p{Ll}/u.test(x) && /\p{Lu}/u.test(x) && /\d/.test(x) && /[^\p{L}\p{N}\s]/u.test(x); };
 const PW_MSG = 'Şifre en az 8 karakter olmalı; küçük harf, büyük harf, rakam ve noktalama işareti (. , ! ? - _ vb.) içermeli.';
-function legalHtml(name) { let f = path.join(__dirname, 'legal', name + '.md'); const pf = path.join(__dirname, 'legal', 'pano', name + '.md'); if (PANO && fs.existsSync(pf)) f = pf; return fs.existsSync(f) ? mdHtml(fs.readFileSync(f, 'utf8')) : null; }
+function legalHtml(name) { const f = path.join(__dirname, 'legal', name + '.md'); return fs.existsSync(f) ? mdHtml(fs.readFileSync(f, 'utf8')) : null; }
 function legalPage(name) {
   const body = legalHtml(name); if (!body) return null;
   return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escH(LEGAL[name]) + ' · ' + escH(BRAND.name) + '</title><style>body{font:16px/1.55 system-ui,sans-serif;margin:0;background:#f4f6f8;color:#101828}main{max-width:720px;margin:0 auto;padding:20px;background:#fff;min-height:100vh}h1{font-size:24px}h2{font-size:18px;margin-top:24px}a{color:#173653}</style></head><body><main>' + body + '<p><a href="/">Uygulamaya dön</a></p></main></body></html>';
@@ -95,15 +94,6 @@ function finishLogin(req, res, u) {
 const needConsent = u => !(u.legal && u.legal.v === LEGAL_V);
 const rid = n => crypto.randomBytes(n || 8).toString('hex');
 const ST = () => db.settings;
-// Tarife: beklenen tutar = açılış + km×km ücreti + (süre×dakika ücreti×bekleme oranı), gece saatlerinde zamlı; ±tolerans
-function fareRange(km, dk, ts) {
-  const s = ST(), h = +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Istanbul' }).format(new Date(ts || now()));
-  const night = s.geceBas <= s.geceBit ? (h >= s.geceBas && h < s.geceBit) : (h >= s.geceBas || h < s.geceBit);
-  let e = s.tAcilis + km * s.tKm + dk * s.tDk * s.tBekle / 100; if (night) e *= 1 + s.tGece / 100;
-  const r10 = x => Math.max(0, Math.round(x / 10) * 10), tol = s.tTol / 100;
-  return { lo: r10(e * (1 - tol)), hi: r10(e * (1 + tol)), night };
-}
-
 // ---------- yardımcılar ----------
 function safeEq(a, b) { const A = Buffer.from(String(a)), B = Buffer.from(String(b)); return A.length === B.length && crypto.timingSafeEqual(A, B); }
 function normPhone(p) { let d = String(p || '').replace(/\D/g, ''); if (d.startsWith('90') && d.length === 12) d = d.slice(2); if (d.startsWith('0')) d = d.slice(1); return /^5\d{9}$/.test(d) ? d : null; }
@@ -116,57 +106,12 @@ setInterval(() => { for (const k in rates) if (rates[k].t < now()) delete rates[
 function ip(req) { const x = String(req.headers['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean); return x.length ? x[x.length - 1] : String(req.socket.remoteAddress || ''); }
 
 function pubUser(u) {
-  const n = (u.nA || 0) + (u.nB || 0);
-  return { id: u.id, role: u.role, name: u.name, plaka: u.plaka, durak: u.durak, status: u.status, avail: !!u.avail, lic: !!u.lic, card: !!u.card, rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, ratingN: u.rn || 0, count: n, badge: n >= 20 ? 'Altın' : n >= 10 ? 'Gümüş' : 'Bronz', hist: (u.hist || []).slice(0, 10), supUnread: ((db.support[u.id] || {}).u) || 0, needConsent: needConsent(u), mk: !!(u.legal && u.legal.mk) };
+  return { id: u.id, role: u.role, name: u.name, plaka: u.plaka, durak: u.durak, status: u.status, avail: !!u.avail, verified: !!u.verified, supUnread: ((db.support[u.id] || {}).u) || 0, needConsent: needConsent(u), mk: !!(u.legal && u.legal.mk) };
 }
-function card(u, showPhone) { return { name: u.name, plaka: u.plaka, durak: u.durak, role: u.role, rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, phone: showPhone ? u.phone : null }; }
 
 // ---------- SSE ----------
 const clients = new Map(), timers = {};
 function send(uid, ev, data) { const set = clients.get(uid); if (!set) return; const m = 'event: ' + ev + '\ndata: ' + JSON.stringify(data === undefined ? null : data) + '\n\n'; for (const r of set) { try { r.write(m); } catch (e) { } } }
-
-// ---------- transfer mantığı ----------
-function view(t, uid) {
-  const role = t.a === uid ? 'A' : 'B';
-  const other = db.users[role === 'A' ? t.b : t.a];
-  const live = !['done', 'cancelled'].includes(t.status) || (t.doneAt && now() - t.doneAt < 3600000);
-  const me = db.users[uid];
-  const pos = other && other.lat != null && now() - (other.locAt || 0) < 120000 ? { lat: other.lat, lng: other.lng } : null;
-  const aPos = db.users[t.a] && db.users[t.a].lat != null ? { lat: db.users[t.a].lat, lng: db.users[t.a].lng } : { lat: t.aLat, lng: t.aLng };
-  let eta = null;
-  if (t.status === 'matched' && t.b && pos) { const ap = aPos, bp = role === 'A' ? pos : (me.lat != null ? { lat: me.lat, lng: me.lng } : null); if (bp) eta = Math.max(1, Math.round(hav(ap.lat, ap.lng, bp.lat, bp.lng) / 0.4)); }
-  return {
-    id: t.id, role, status: t.status, semt: t.semt, dir: t.dir, adres: t.adres || '', km: t.km || 0, dk: t.dk || 0, tutar: t.tutar || 0, flag: !!t.flag,
-    lo: t.lo || 0, hi: t.hi || 0, fee: t.fee || 0, nCalls: (t.calls || []).length, ttl: t.status === 'searching' ? Math.max(0, (t.callEnd || 0) - now()) : 0,
-    other: other ? card(other, live) : null, otherPos: pos, aPos: aPos, eta, rated: role === 'A' ? !!t.rA : !!t.rB, katip: db.users[t.a] && db.users[t.a].role === 'K'
-  };
-}
-function push(t) { [t.a, t.b].forEach(id => { const u = db.users[id]; if (u && u.active === t.id) send(id, 'tr', view(t, id)); }); }
-function endCalls(t, taken) { (t.calls || []).forEach(id => send(id, 'callEnd', { id: t.id, taken: !!taken })); }
-function eligible(t, radius, excl) {
-  const A = db.users[t.a], ax = A.lat != null ? A.lat : t.aLat, ay = A.lat != null ? A.lng : t.aLng, out = [];
-  for (const id in db.users) {
-    const u = db.users[id];
-    if (u.role !== 'T' || u.status !== 'approved' || !u.avail || u.active || id === t.a || excl.has(id)) continue;
-    if (u.lat == null || now() - (u.locAt || 0) > ST().locFreshSec * 1000) continue;
-    if (!(clients.get(id) && clients.get(id).size)) continue;
-    const d = hav(ax, ay, u.lat, u.lng); if (d <= radius) out.push({ id, d });
-  }
-  return out;
-}
-function startCalls(t, radius) {
-  clearTimeout(timers[t.id]);
-  const excl = new Set(t.excl || []), list = eligible(t, radius, excl);
-  t.round = (t.round || 0) + 1; const round = t.round;
-  t.status = 'searching'; t.calls = list.map(x => x.id); t.callEnd = now() + ST().callSec * 1000;
-  const A = db.users[t.a];
-  list.forEach(x => send(x.id, 'call', { id: t.id, semt: t.semt, dir: t.dir, dist: +x.d.toFixed(1), eta: Math.max(1, Math.round(x.d / 0.4)), ttl: ST().callSec * 1000, a: card(A, false) }));
-  if (!list.length) { t.status = 'nomatch'; push(t); save(); return; }
-  timers[t.id] = setTimeout(() => { if (t.status === 'searching' && t.round === round) { endCalls(t); t.status = 'nomatch'; push(t); save(); } }, ST().callSec * 1000 + 500);
-  push(t); save();
-}
-function release(uid, t) { const u = db.users[uid]; if (u && u.active === t.id) { u.active = null; if (u.avBefore !== undefined) { u.avail = u.avBefore; u.avBefore = undefined; } send(uid, 'tr', null); send(uid, 'me', pubUser(u)); } }
-function addHist(u, o) { u.hist = u.hist || []; u.hist.unshift(Object.assign({ ts: now() }, o)); u.hist.length = Math.min(u.hist.length, 20); }
 
 // ---------- HTTP ----------
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.woff': 'font/woff', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.json': 'application/json' };
@@ -176,7 +121,7 @@ function body(req, max) { return new Promise((ok, no) => { const c = []; let n =
 function cookies(req) { const o = {}; String(req.headers.cookie || '').split(';').forEach(p => { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = p.slice(i + 1).trim(); }); return o; }
 function authUser(req) { const s = db.sessions[cookies(req).sid]; if (!s || s.exp < now()) return null; return db.users[s.uid] || null; }
 function login(req, res, u) { const tok = rid(24); db.sessions[tok] = { uid: u.id, exp: now() + 365 * 864e5 }; save(); const sec = (req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : ''; return 'sid=' + tok + '; Path=/; HttpOnly; SameSite=Strict; Max-Age=' + 365 * 86400 + sec; }
-function meOut(u) { const o = { me: pubUser(u) }; if (u.active && db.transfers[u.active]) o.tr = view(db.transfers[u.active], u.id); else o.tr = null; return o; }
+function meOut(u) { return { me: pubUser(u) }; }
 const adminFails = new Map();
 const isAdmin = req => safeEq(req.headers['x-admin'] || '', ADMIN);
 
@@ -348,7 +293,7 @@ const server = http.createServer(async (req, res) => {
     if (!full.startsWith(PUB + path.sep) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) { res.writeHead(404); return res.end('Bulunamadı'); }
     const ext = path.extname(full);
     if (['.html', '.webmanifest'].includes(ext)) {
-      let t = brandSub(fs.readFileSync(full, 'utf8')).replace(/content="Köprü"/g, 'content="' + escH(BRAND.short) + '"').replace('"short_name":"Köprü"', '"short_name":' + JSON.stringify(BRAND.short));
+      let t = brandSub(fs.readFileSync(full, 'utf8')).replace(/content="Taksi"/g, 'content="' + escH(BRAND.short) + '"').replace('"short_name":"Taksi"', '"short_name":' + JSON.stringify(BRAND.short));
       if (ext === '.html') { t = t.replace('<html ', '<html data-app="' + escH(BRAND.name) + '" '); if (BRAND.pri || BRAND.acc) t = t.replace('</head>', '<style>:root{' + (BRAND.pri ? '--pri:' + BRAND.pri + ';' : '') + (BRAND.acc ? '--acc:' + BRAND.acc + ';' : '') + '}</style></head>'); if (BRAND.pri) t = t.replace(/(name="theme-color" content=")[^"]*/, '$1' + BRAND.pri); }
       else if (BRAND.pri) t = t.replace(/("theme_color":")[^"]*/, '$1' + BRAND.pri);
       res.writeHead(200, { 'content-type': MIME[ext] + (ext === '.html' ? '; charset=utf-8' : ''), 'cache-control': 'no-cache' }); return res.end(t);
@@ -370,7 +315,7 @@ async function api(req, res, p, url) {
     return admin(req, res, p, M);
   }
   { const lm = p.match(/^\/api\/legal\/([a-z-]+)$/); if (lm && M === 'GET') { const h = LEGAL[lm[1]] && legalHtml(lm[1]); return h ? J(res, 200, { title: LEGAL[lm[1]], html: h, v: LEGAL_V }) : J(res, 404, { error: 'Yok' }); } }
-  if (p === '/api/config' && M === 'GET') return J(res, 200, { invite: PANO && INVITE_ONLY && Object.keys(db.users).length > 0, places: !!GKEY, name: BRAND.name, slogan: BRAND.slogan, pano: PANO, first: PANO && CLAIM_FIRST, msgs: MSGS, wa: String(process.env.ADMIN_WA || '').replace(/\D/g, ''), tel: process.env.SUPPORT_PHONE || '', mail: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '' });
+  if (p === '/api/config' && M === 'GET') return J(res, 200, { invite: INVITE_ONLY && Object.keys(db.users).length > 0, places: !!GKEY, name: BRAND.name, slogan: BRAND.slogan, pano: PANO, first: PANO && CLAIM_FIRST, msgs: MSGS, wa: String(process.env.ADMIN_WA || '').replace(/\D/g, ''), tel: process.env.SUPPORT_PHONE || '', mail: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '' });
   // --- SSE ---
   if (p === '/api/events' && M === 'GET') {
     const u = authUser(req); if (!u) return J(res, 401, { error: 'Giriş gerekli' });
@@ -382,7 +327,7 @@ async function api(req, res, p, url) {
     return;
   }
   // --- şifremi unuttum (SMS veya e-posta kodu) ---
-  if (PANO && M === 'POST' && (p === '/api/pwreset' || p === '/api/pwreset/confirm')) {
+  if (M === 'POST' && (p === '/api/pwreset' || p === '/api/pwreset/confirm')) {
     if (!/json/.test(req.headers['content-type'] || '')) return J(res, 415, { error: 'Geçersiz istek' });
     const b = JSON.parse((await body(req, 3000)).toString() || '{}');
     const phone = normPhone(b.phone); if (!phone) return J(res, 400, { error: 'Telefonu 05xx biçiminde, 10 hane olarak girin.' });
@@ -418,49 +363,27 @@ async function api(req, res, p, url) {
       if (found) return J(res, 409, { error: 'Bu numara kayıtlı. Giriş yapın.' });
       const name = clean(b.name, 60), pl = plateN(b.plaka);
       if (name.split(/\s+/).length < 2 || name.length < 5) return J(res, 400, { error: 'Ad ve soyadınızı girin.' });
-      if (!pl && !(PANO && !String(b.plaka || '').trim())) return J(res, 400, { error: 'Plakayı 34 T 1234 biçiminde girin. Katipseniz “Katibim”i seçin.' });
-      if (PANO && !pl && !clean(b.durak, 40)) return J(res, 400, { error: 'Katipler için durak veya semt adı zorunludur (örn. Sultanahmet).' });
+      if (!pl && String(b.plaka || '').trim()) return J(res, 400, { error: 'Plakayı 34 T 1234 biçiminde girin. Katipseniz “Katibim”i seçin.' });
+      if (!pl && !clean(b.durak, 40)) return J(res, 400, { error: 'Katipler için durak veya semt adı zorunludur (örn. Sultanahmet).' });
       if (!b.ack) return J(res, 400, { error: 'Aydınlatma Metni’ni okuduğunuzu işaretleyin.' });
       if (!b.terms) return J(res, 400, { error: 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul etmeniz gerekir.' });
-      if (PANO && !b.loc) return J(res, 400, { error: 'Konum bilginizin devir ilanlarını yakınlığa göre iletmek için işlenmesine açık rıza vermeniz gerekir.' });
-      if (PANO) {
+      if (!b.loc) return J(res, 400, { error: 'Konum bilginizin devir ilanlarını yakınlığa göre iletmek için işlenmesine açık rıza vermeniz gerekir.' });
+      {
         if (!pwOk(b.pin)) return J(res, 400, { error: PW_MSG });
         const em = clean(b.email, 80); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return J(res, 400, { error: 'E-posta geçersiz. İsteğe bağlı, boş bırakabilirsiniz.' });
         if (limited('rg' + ip(req), +process.env.SIGNUP_PER_DAY || 10, 86400000)) return J(res, 429, { error: 'Bugün çok fazla kayıt denendi. Yarın tekrar deneyin.' });
         // Davetle üyelik (Zello gibi): belge veya kimlik istenmez, bir üyenin davet kodu gerekir. İlk üye (kurucu) davetsiz girer.
         let inv = null; const anyUser = Object.keys(db.users).length > 0;
         if (INVITE_ONLY && anyUser) { const dc = String(b.davet || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); inv = (db.invites || {})[dc]; if (!inv || inv.used || inv.exp < now()) return J(res, 400, { error: dc ? 'Davet kodu geçersiz veya süresi dolmuş. Sizi davet edenden yeni kod isteyin.' : 'Taksi Transfer’e davetle üye olunur. Davet kodunuzu yazın.' }); }
-        const nu = { id: rid(6), role: 'T', phone, name, plaka: pl || '', durak: clean(b.durak, 40), email: em, pin: hashCode(phone, b.pin), status: 'approved', avail: !PANO, rs: 0, rn: 0, nA: 0, nB: 0, hist: [], created: now(), legal: { v: LEGAL_V, ts: now(), mk: !!b.marketing, ip: ip(req) } };
+        const nu = { id: rid(6), role: 'T', phone, name, plaka: pl || '', durak: clean(b.durak, 40), email: em, pin: hashCode(phone, b.pin), status: 'approved', avail: false, created: now(), legal: { v: LEGAL_V, ts: now(), mk: !!b.marketing, ip: ip(req) } };
         if (inv) { inv.used = nu.id; inv.usedAt = now(); nu.invitedBy = inv.by; } db.users[nu.id] = nu; save(); return finishLogin(req, res, nu);
       }
-      const so = await otpSend(phone, ip(req)); if (so.error) return J(res, 429, { error: so.error });
-      pendReg.set(phone, { ts: now(), name, pl, durak: clean(b.durak, 40), mk: !!b.marketing, ip: ip(req) });
-      return J(res, 200, { otp: true, phone });
     }
-    // login: taksici yalnızca telefonla, katip davet koduyla girer. Yeni giriş eski cihazın oturumunu kapatır.
-    if (PANO && b.code) return J(res, 400, { error: 'Bu sürümde katip girişi yok.' });
-    const mode = b.code ? 'K' : 'T';
-    const u = found && found.role === mode ? found : null;
-    if (!u) return J(res, 401, { error: mode === 'K' ? 'Telefon veya davet kodu yanlış.' : 'Bu numara kayıtlı değil. “Yeni kayıt” ile başvurun.' });
-    if (mode === 'K' && !safeEq(String(b.code).trim().toUpperCase(), u.code)) return J(res, 401, { error: 'Telefon veya davet kodu yanlış.' });
+    // giriş: telefon ve şifre. Yeni giriş eski cihazın oturumunu kapatır.
+    const u = found;
+    if (!u) return J(res, 401, { error: 'Bu numara kayıtlı değil. “Yeni kayıt” ile başvurun.' });
     if (u.status === 'suspended') return J(res, 403, { error: 'Hesabınız askıya alındı. Yönetici ile görüşün.' });
-    if (PANO) { if (!u.pin || !safeEq(hashCode(phone, String(b.pin || '')), u.pin)) return J(res, 401, { error: 'Telefon veya şifre yanlış.' }); return finishLogin(req, res, u); }
-    if (mode === 'T') { const so = await otpSend(phone, ip(req)); if (so.error) return J(res, 429, { error: so.error }); return J(res, 200, { otp: true, phone }); }
-    return finishLogin(req, res, u);
-  }
-  if (M === 'POST' && p === '/api/otp') {
-    if (!/json/.test(req.headers['content-type'] || '')) return J(res, 415, { error: 'Geçersiz istek' });
-    const b = JSON.parse((await body(req, 5000)).toString() || '{}'); const phone = normPhone(b.phone);
-    if (!phone) return J(res, 400, { error: 'Telefon geçersiz.' });
-    if (limited('ov' + ip(req) + phone, 12, 600000)) return J(res, 429, { error: 'Çok fazla deneme. 10 dakika sonra tekrar deneyin.' });
-    if (b.resend) { if (!pendReg.has(phone) && !Object.values(db.users).some(x => x.phone === phone && x.role === 'T')) return J(res, 400, { error: 'Önce giriş veya kayıt yapın.' }); const so = await otpSend(phone, ip(req)); return so.error ? J(res, 429, { error: so.error }) : J(res, 200, { ok: 1 }); }
-    const er = otpCheck(phone, b.code); if (er) return J(res, 401, { error: er });
-    const pr = pendReg.get(phone); let u;
-    if (pr) {
-      if (Object.values(db.users).some(x => x.phone === phone)) { pendReg.delete(phone); return J(res, 409, { error: 'Bu numara kayıtlı. Giriş yapın.' }); }
-      u = { id: rid(6), role: 'T', phone, name: pr.name, plaka: pr.pl, durak: pr.durak, status: 'pending', avail: true, rs: 0, rn: 0, nA: 0, nB: 0, hist: [], created: now(), legal: { v: LEGAL_V, ts: now(), mk: pr.mk, ip: pr.ip }, phoneOk: now() };
-      db.users[u.id] = u; pendReg.delete(phone); save();
-    } else { u = Object.values(db.users).find(x => x.phone === phone && x.role === 'T'); if (!u) return J(res, 401, { error: 'Bu numara kayıtlı değil.' }); if (u.status === 'suspended') return J(res, 403, { error: 'Hesabınız askıya alındı. Yönetici ile görüşün.' }); }
+    if (!u.pin || !safeEq(hashCode(phone, String(b.pin || '')), u.pin)) return J(res, 401, { error: 'Telefon veya şifre yanlış.' });
     return finishLogin(req, res, u);
   }
   const U = authUser(req);
@@ -474,10 +397,7 @@ async function api(req, res, p, url) {
     if (p === '/api/consent') { if (!bb.ack || !bb.terms) return J(res, 400, { error: 'Metinleri okuduğunuzu ve koşulları kabul ettiğinizi işaretleyin.' }); U.legal = { v: LEGAL_V, ts: now(), mk: !!bb.marketing, ip: ip(req) }; save(); return J(res, 200, meOut(U)); }
     if (p === '/api/marketing') { U.legal = Object.assign({ v: LEGAL_V, ts: now() }, U.legal || {}, { mk: !!bb.on, mkTs: now() }); save(); return J(res, 200, meOut(U)); }
     if (!bb.confirm) return J(res, 400, { error: 'Onay gerekli.' });
-    if (U.active) return J(res, 409, { error: 'Aktif transferiniz var. Önce tamamlayın.' });
-    for (const f of ['lic', 'card']) if (U[f]) { try { fs.unlinkSync(path.join(DATA, 'uploads', path.basename(U[f]))); } catch (e) { } }
     for (const k in db.sessions) if (db.sessions[k].uid === U.id) delete db.sessions[k];
-    for (const t of Object.values(db.transfers)) if (t.a === U.id || t.b === U.id) { t.aLat = null; t.aLng = null; t.adres = ''; }
     for (const r of db.reports) if (r.uid === U.id) { r.name = 'Silinen kullanıcı'; r.phone = ''; }
     dkQuit(U.id, 'hesabını sildi'); delete upos[U.id]; for (const k in (db.roomMem || {})) db.roomMem[k] = db.roomMem[k].filter(x => x !== U.id);
     for (const k in db.rooms) db.rooms[k] = db.rooms[k].filter(x => x.uid !== U.id);
@@ -490,13 +410,12 @@ async function api(req, res, p, url) {
   if (M === 'POST' && p === '/api/sos') {
     if (limited('sos' + U.id, 4, 600000)) return J(res, 429, { error: 'Çok sık gönderildi. 112’yi arayın.' });
     const bb = JSON.parse((await body(req, 2000)).toString() || '{}'); const lat = +bb.lat, lng = +bb.lng, ok = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
-    const t = U.active ? db.transfers[U.active] : null, ot = t ? db.users[t.a === U.id ? t.b : t.a] : null;
-    const e = { id: rid(4), uid: U.id, name: U.name, phone: U.phone, plaka: U.plaka, lat: ok ? lat : (U.lat || null), lng: ok ? lng : (U.lng || null), other: ot ? { name: ot.name, phone: ot.phone, plaka: ot.plaka } : null, ts: now(), open: true };
+    const e = { id: rid(4), uid: U.id, name: U.name, phone: U.phone, plaka: U.plaka, lat: ok ? lat : (U.lat || null), lng: ok ? lng : (U.lng || null), ts: now(), open: true };
     db.sos.unshift(e); db.sos.length = Math.min(db.sos.length, 100); save();
     smsSend(ST().sosPhone || '5428489271', 'ACIL (112 araniyor): ' + U.name + ' ' + (U.plaka || '') + ' 0' + U.phone + (e.lat ? ' konum ' + e.lat.toFixed(5) + ',' + e.lng.toFixed(5) : ' konum yok') + (ot ? ' eslesen ' + ot.name + ' 0' + ot.phone : '')).catch(() => { });
     return J(res, 200, { ok: 1 });
   }
-  if (PANO && M === 'POST' && p === '/api/pos') {
+  if (M === 'POST' && p === '/api/pos') {
     const pb = JSON.parse((await body(req, 1000)).toString() || '{}'), la = +pb.lat, ln = +pb.lng;
     if (!(isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln))) return J(res, 400, { error: 'Konum geçersiz.' });
     if (limited('ps' + U.id, 30, 60000)) return J(res, 429, { error: 'Çok sık.' });
@@ -504,7 +423,6 @@ async function api(req, res, p, url) {
     if (!U.avail) { delete upos[U.id]; return J(res, 200, { ok: 1 }); }
     upos[U.id] = { lat: la, lng: ln, ts: now() }; return J(res, 200, { ok: 1 });
   }
-  if (PANO && /^\/api\/(transfer|loc|lic|card)(\/|$)/.test(p)) return J(res, 404, { error: 'Bu sürümde yok.' });
   const vmm = M === 'GET' && p.match(/^\/api\/vm\/([a-f0-9]+)$/);
   if (vmm) {
     const v = db.vm && db.vm[vmm[1]]; let okv = false;
@@ -514,43 +432,16 @@ async function api(req, res, p, url) {
     let f; try { f = fs.readFileSync(path.join(VDIR, vmm[1] + '.' + (VEXT[v.mime] || 'webm'))); } catch (e) { return J(res, 404, { error: 'Ses bulunamadı.' }); }
     res.writeHead(200, { 'content-type': v.mime, 'content-length': f.length, 'cache-control': 'private, max-age=86400' }); return res.end(f);
   }
-  if (PANO && p === '/api/invite') {
+  if (p === '/api/invite') {
     db.invites = db.invites || {}; const mine = () => Object.entries(db.invites).filter(([c, v]) => v.by === U.id && !v.used && v.exp > now()).map(([c, v]) => ({ code: c, exp: v.exp })), n = Object.values(db.users).filter(x => x.invitedBy === U.id).length;
     if (M === 'GET') return J(res, 200, { codes: mine(), invited: n });
     if (M === 'POST') { if (mine().length >= 5) return J(res, 409, { error: 'En fazla 5 açık davet kodunuz olabilir. Kullanılmayanlar 7 günde kendiliğinden düşer.' }); if (limited('iv' + U.id, 10, 864e5)) return J(res, 429, { error: 'Bugün çok fazla davet oluşturuldu.' }); invNew(U.id, 7); invPrune(); save(); return J(res, 200, { codes: mine(), invited: n }); }
   }
   if (M === 'POST' && p === '/api/ping') { return J(res, 200, { ok: 1 }); }
-  if (PANO && (p === '/api/durak' || p.startsWith('/api/durak/'))) return await durakApi(req, res, p, M, U);
-  if (PANO && (p === '/api/rooms' || p.startsWith('/api/room/'))) return await roomApi(req, res, p, M, U);
-  if (PANO && (p === '/api/ilan' || p.startsWith('/api/ilan/') || p.startsWith('/api/places/'))) return await ilanApi(req, res, p, M, U);
-  // belge yükleme
-  if (M === 'POST' && (p === '/api/lic' || p === '/api/card')) {
-    const fld = p === '/api/card' ? 'card' : 'lic';
-    const buf = await body(req, 8 * 1024 * 1024); let ext = null;
-    if (buf[0] === 0xff && buf[1] === 0xd8) ext = 'jpg'; else if (buf[0] === 0x89 && buf[1] === 0x50) ext = 'png'; else if (buf.slice(0, 4).toString() === 'RIFF' && buf.slice(8, 12).toString() === 'WEBP') ext = 'webp'; else if (buf.slice(0, 4).toString() === '%PDF') ext = 'pdf';
-    if (!ext) return J(res, 400, { error: 'Yalnızca fotoğraf (jpg, png) veya PDF yükleyin.' });
-    const fn = U.id + '-' + now() + '.' + ext; fs.writeFileSync(path.join(DATA, 'uploads', fn), buf); if (U[fld]) { try { fs.unlinkSync(path.join(DATA, 'uploads', path.basename(U[fld]))); } catch (e) { } } U[fld] = fn; if (U.status === 'rejected') U.status = 'pending'; save();
-    return J(res, 200, meOut(U));
-  }
-  const vm = p.match(/^\/api\/transfer\/(\w+)\/voice$/);
-  if (M === 'POST' && vm) {
-    const t = db.transfers[vm[1]];
-    if (U.status !== 'approved' || !t || (t.a !== U.id && t.b !== U.id) || t.status !== 'matched') return J(res, 409, { error: 'Ses şu an kapalı.' });
-    if (limited('vc' + U.id, 30, 60000)) return J(res, 429, { error: 'Çok sık konuşuldu' });
-    const ct = String(req.headers['content-type'] || '').split(';')[0].trim();
-    if (!/^audio\/(webm|mp4|ogg|mpeg|aac|x-m4a|wav|x-wav)$/.test(ct)) return J(res, 415, { error: 'Ses biçimi desteklenmiyor' });
-    const buf = await body(req, 400 * 1024);
-    if (buf.length < 200) return J(res, 400, { error: 'Ses çok kısa' });
-    send(t.a === U.id ? t.b : t.a, 'voice', { from: U.name, mime: ct, b64: buf.toString('base64') });
-    return J(res, 200, { ok: 1 });
-  }
+  if ((p === '/api/durak' || p.startsWith('/api/durak/'))) return await durakApi(req, res, p, M, U);
+  if ((p === '/api/rooms' || p.startsWith('/api/room/'))) return await roomApi(req, res, p, M, U);
+  if ((p === '/api/ilan' || p.startsWith('/api/ilan/') || p.startsWith('/api/places/'))) return await ilanApi(req, res, p, M, U);
   const B = M === 'POST' ? JSON.parse((await body(req, 20000)).toString() || '{}') : {};
-  if (M === 'POST' && p === '/api/loc') {
-    const la = +B.lat, ln = +B.lng; if (!isFinite(la) || !isFinite(ln) || Math.abs(la) > 90 || Math.abs(ln) > 180) return J(res, 400, { error: 'Konum geçersiz' });
-    U.lat = la; U.lng = ln; U.locAt = now();
-    if (U.active && db.transfers[U.active]) { const t = db.transfers[U.active], o = t.a === U.id ? t.b : t.a; if (o) send(o, 'pos', { lat: la, lng: ln }); }
-    return J(res, 200, { ok: 1 });
-  }
   if (U.status !== 'approved') return J(res, 403, { error: 'Hesabınız henüz onaylanmadı.' });
   if (M === 'GET' && p === '/api/support') { const th = db.support[U.id] || { m: [], a: 0, u: 0 }; th.u = 0; save(); return J(res, 200, { msgs: th.m.slice(-100) }); }
   if (M === 'POST' && p === '/api/support') {
@@ -564,105 +455,18 @@ async function api(req, res, p, url) {
     if (limited('rp' + U.id, 10, 3600000)) return J(res, 429, { error: 'Çok fazla bildirim' });
     db.reports.unshift({ id: rid(4), uid: U.id, name: U.name, phone: U.phone, tid: clean(B.tid, 20), reason: clean(B.reason, 40), note: clean(B.note, 300), ts: now() }); db.reports.length = Math.min(db.reports.length, 300); save(); return J(res, 200, { ok: 1 });
   }
-  if (M === 'POST' && p === '/api/transfer') {
-    if (U.active) return J(res, 409, { error: 'Zaten aktif bir transferiniz var.' });
-    const semt = clean(B.semt, 40); if (!semt) return J(res, 400, { error: 'Semt seçin.' });
-    if (U.role === 'T' && !B.inf) return J(res, 400, { error: 'Önce yolcuyu bilgilendirin.' });
-    { const la = +B.lat, ln = +B.lng; if (isFinite(la) && isFinite(ln) && B.lat != null && Math.abs(la) <= 90 && Math.abs(ln) <= 180) { U.lat = la; U.lng = ln; U.locAt = now(); } }
-    if (U.lat == null || now() - (U.locAt || 0) > 120000) return J(res, 400, { error: 'Konumunuz alınamadı. Konum iznini açın.' });
-    const t = { id: rid(5), a: U.id, semt, dir: B.dir === 'av' ? 'av' : 'an', aLat: U.lat, aLng: U.lng, status: 'searching', created: now(), excl: [], fee: U.role === 'K' ? ST().katipFee : 0 };
-    db.transfers[t.id] = t; U.active = t.id; startCalls(t, ST().radiusKm);
-    return J(res, 200, meOut(U));
-  }
-  const m = p.match(/^\/api\/transfer\/(\w+)\/(\w+)$/);
-  if (M === 'POST' && m) return transferAct(req, res, U, db.transfers[m[1]], m[2], B);
   return J(res, 404, { error: 'Bulunamadı' });
-}
-
-function transferAct(req, res, U, t, act, B) {
-  if (!t) return J(res, 404, { error: 'Transfer bulunamadı' });
-  const isA = t.a === U.id, isB = t.b === U.id;
-  const out = () => J(res, 200, meOut(U));
-  const bad = (m, c) => J(res, c || 409, { error: m });
-  if (act === 'accept') {
-    if (t.status !== 'searching' || !(t.calls || []).includes(U.id)) return bad('Çağrı artık geçerli değil. Başka taksici aldı.');
-    if (U.active) return bad('Aktif transferiniz var.');
-    clearTimeout(timers[t.id]); t.calls = (t.calls || []).filter(x => x !== U.id); endCalls(t, true); send(U.id, 'callEnd', { id: t.id, taken: false });
-    t.calls = []; t.b = U.id; t.status = 'matched'; t.matchAt = now(); U.active = t.id; push(t); save(); return out();
-  }
-  if (act === 'decline') {
-    if (t.status === 'searching') { t.calls = (t.calls || []).filter(x => x !== U.id); if (!t.calls.length) { clearTimeout(timers[t.id]); t.status = 'nomatch'; push(t); } }
-    return out();
-  }
-  if (act === 'msg') {
-    const ok = ['Geliyorum', 'Neredesin?', 'Vardım', 'Buradayım', 'Trafik var, biraz gecikirim'];
-    const o = isA ? t.b : t.a; if (!o || !ok.includes(B.text) || ['done', 'cancelled'].includes(t.status)) return bad('Gönderilemedi');
-    send(o, 'msg', { text: B.text, from: U.name }); return out();
-  }
-  if (!isA && !isB) return bad('Yetkiniz yok', 403);
-  if (act === 'widen') { if (!isA || t.status !== 'nomatch') return bad('Geçersiz işlem'); startCalls(t, ST().wideKm); return out(); }
-  if (act === 'cancel') {
-    if (!isA || !['searching', 'nomatch', 'matched'].includes(t.status)) return bad('İptal edilemez'); clearTimeout(timers[t.id]); endCalls(t);
-    const b = t.b; t.status = 'cancelled'; release(t.a, t); if (b) { release(b, t); send(b, 'info', { text: 'Yolcuyu devreden taksici transferi iptal etti.' }); } save(); return out();
-  }
-  if (act === 'giveup' || act === 'resend') { // B vazgeçti veya A "gelmedi" dedi
-    if (!['matched'].includes(t.status) || (act === 'giveup' && !isB) || (act === 'resend' && !isA)) return bad('Geçersiz işlem');
-    const b = t.b; t.excl = (t.excl || []).concat(b); t.b = null; release(b, t); if (act === 'resend') send(b, 'info', { text: 'Devreden taksici çağrıyı yeniden gönderdi.' });
-    startCalls(t, ST().radiusKm); return out();
-  }
-  if (act === 'handed' || act === 'arrived') { // A "devrettim" veya B "yolcu bindi"
-    if (t.status === 'matched') { t.status = 'pickup'; t.pickAt = now(); push(t); save(); }
-    return out();
-  }
-  if (act === 'begin') {
-    if (!isB || t.status !== 'pickup') return bad('Geçersiz işlem'); const ad = clean(B.adres, 160);
-    if (ad.length < 5) return bad('Adres girmeden yolculuk başlamaz.', 400);
-    t.adres = ad; t.status = 'ride'; t.rideAt = now(); if (U.avBefore === undefined) U.avBefore = U.avail; U.avail = false; push(t); save(); send(U.id, 'me', pubUser(U)); return out();
-  }
-  if (act === 'end') {
-    if (!isB || t.status !== 'ride') return bad('Geçersiz işlem');
-    const km = Math.max(0, Math.min(300, +B.km || 0)); t.km = +km.toFixed(1); t.dk = Math.max(1, Math.round((now() - t.rideAt) / 60000));
-    { const fr = km >= 1 ? fareRange(km, t.dk, t.rideAt) : { lo: 0, hi: 0, night: false }; t.lo = fr.lo; t.hi = fr.hi; t.night = fr.night; } t.status = 'fare'; push(t); save(); return out();
-  }
-  if (act === 'fare') {
-    if (!isB || t.status !== 'fare') return bad('Geçersiz işlem'); const tu = parseInt(B.tutar, 10);
-    if (!tu || tu < 1 || tu > 99999) return bad('Tutarı yazın.', 400);
-    if (t.lo > 0 && tu < t.lo * 0.9 && tu >= t.lo * 0.7 && !B.confirm) return J(res, 200, Object.assign(meOut(U), { warn: 'Tutar beklenenden düşük. Doğruysa tekrar onaylayın.' }));
-    t.tutar = tu; t.flag = t.lo > 0 && (tu < t.lo * 0.7 || tu > t.hi * 1.4); t.status = 'done'; t.doneAt = now();
-    const A = db.users[t.a];
-    U.nB = (U.nB || 0) + 1; A.nA = (A.nA || 0) + 1;
-    addHist(U, { t: 'B', semt: t.semt, tutar: tu }); addHist(A, { t: A.role === 'K' ? 'K' : 'A', semt: t.semt });
-    if (t.flag) { db.reports.unshift({ id: rid(4), uid: U.id, name: U.name, phone: U.phone, tid: t.id, reason: 'Tutar şüpheli', note: (t.night ? 'Gece tarifesi. ' : '') + 'GPS ' + t.km + ' km, beklenen ' + t.lo + '-' + t.hi + ' ₺, girilen ' + tu + ' ₺', ts: now() }); }
-    push(t); save(); return out();
-  }
-  if (act === 'rate') {
-    const n = Math.round(+B.n); if (!(n >= 1 && n <= 5)) return bad('Puan 1-5', 400);
-    if (isA && !t.rA && t.b && ['pickup', 'ride', 'fare', 'done'].includes(t.status)) { t.rA = n; const o = db.users[t.b]; o.rs += n; o.rn++; }
-    else if (isB && !t.rB && t.status === 'done') { t.rB = n; const o = db.users[t.a]; o.rs += n; o.rn++; }
-    else return bad('Puan verilemez');
-    save(); push(t); return out();
-  }
-  if (act === 'close') { // kullanıcı bu transferden çıkar
-    if (isB && ['matched', 'pickup', 'ride', 'fare'].includes(t.status)) return bad('Transfer sürüyor');
-    release(U.id, t); if (t.status === 'nomatch' && isA) t.status = 'cancelled'; save(); return out();
-  }
-  return bad('Bilinmeyen işlem', 404);
 }
 
 // ---------- yönetici ----------
 async function admin(req, res, p, M) {
   const B = M === 'POST' ? JSON.parse((await body(req, 20000)).toString() || '{}') : {};
   if (M === 'GET' && p === '/api/admin/state') {
-    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, lic: u.lic, card: u.card, code: u.role === 'K' ? u.code : undefined, count: (u.nA || 0) + (u.nB || 0), rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, created: u.created, verified: u.verified || 0, invitedBy: u.invitedBy ? ((db.users[u.invitedBy] || {}).name || 'Yönetim') : '', online: !!(clients.get(u.id) && clients.get(u.id).size) }));
-    const transfers = Object.values(db.transfers).sort((a, b) => b.created - a.created).slice(0, 40).map(t => ({ id: t.id, a: (db.users[t.a] || {}).name, b: (db.users[t.b] || {}).name, semt: t.semt, status: t.status, km: t.km, tutar: t.tutar, flag: t.flag, created: t.created }));
+    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, created: u.created, verified: u.verified || 0, invitedBy: u.invitedBy ? ((db.users[u.invitedBy] || {}).name || 'Yönetim') : '', online: !!(clients.get(u.id) && clients.get(u.id).size) }));
     const threads = Object.keys(db.support).filter(id => db.users[id] && db.support[id].m.length).map(id => { const th = db.support[id], l = th.m[th.m.length - 1]; return { id, name: db.users[id].name, phone: db.users[id].phone, last: l.t, lastFrom: l.f, ts: l.ts, unread: th.a }; }).sort((a, b) => b.ts - a.ts);
-    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
+    return J(res, 200, { users, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, semt: i.semt, status: i.status })) });
   }
   if (M === 'GET' && p.startsWith('/api/admin/lastotp/') && SMS === 'log') return J(res, 200, { code: lastCode.get(p.slice(19)) || null });
-  if (M === 'GET' && p.startsWith('/api/admin/lic/')) {
-    const fn = path.basename(p.slice(15)); const fp = path.join(DATA, 'uploads', fn); if (!fs.existsSync(fp)) return J(res, 404, { error: 'Yok' });
-    const ext = path.extname(fn); res.writeHead(200, { 'content-type': ext === '.pdf' ? 'application/pdf' : ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg', 'cache-control': 'no-store' }); return fs.createReadStream(fp).pipe(res);
-  }
   if (M === 'GET' && p.startsWith('/api/admin/support/')) { const id = p.slice(19), th = db.support[id]; if (!th) return J(res, 200, { msgs: [] }); th.a = 0; save(); return J(res, 200, { msgs: th.m.slice(-100) }); }
   if (M === 'POST' && p === '/api/admin/support') {
     const u = db.users[B.id], tx = clean(B.text, 500); if (!u || !tx) return J(res, 400, { error: 'Geçersiz' });
@@ -698,36 +502,20 @@ async function admin(req, res, p, M) {
     u.pin = hashCode(u.phone, B.pin); for (const k in db.sessions) if (db.sessions[k].uid === u.id) delete db.sessions[k]; save(); return J(res, 200, { ok: 1 });
   }
   if (M === 'POST' && p === '/api/admin/phone') {
-    const u = db.users[B.id], ph = normPhone(B.phone); if (!u || u.role !== 'T' || !ph) return J(res, 400, { error: 'Telefon geçersiz.' });
+    const u = db.users[B.id], ph = normPhone(B.phone); if (!u || !ph) return J(res, 400, { error: 'Telefon geçersiz.' });
     if (Object.values(db.users).some(x => x.id !== u.id && x.phone === ph)) return J(res, 409, { error: 'Bu numara başka bir hesapta kayıtlı.' });
-    if (u.active) return J(res, 409, { error: 'Aktif transferi var, bitince deneyin.' });
     u.phone = ph; for (const k in db.sessions) if (db.sessions[k].uid === u.id) delete db.sessions[k];
     const cl = clients.get(u.id); if (cl) { for (const r of cl) { try { r.write('event: info\ndata: ' + JSON.stringify({ text: 'Telefon numaranız yönetim tarafından değiştirildi. Yeni numarayla giriş yapın.' }) + '\n\n'); r.end(); } catch (e) { } } clients.delete(u.id); }
     save(); return J(res, 200, { ok: 1 });
   }
   if (M === 'POST' && p === '/api/admin/status') { const u = db.users[B.id]; if (!u || !['approved', 'rejected', 'suspended', 'pending'].includes(B.status)) return J(res, 400, { error: 'Geçersiz' }); u.status = B.status; if (B.status !== 'approved') { u.avail = false; } save(); send(u.id, 'me', pubUser(u)); return J(res, 200, { ok: 1 }); }
-  if (M === 'POST' && p === '/api/admin/katip') {
-    const ph = normPhone(B.phone), name = clean(B.name, 60); if (!ph || name.length < 3) return J(res, 400, { error: 'Ad ve telefon gerekli' });
-    if (Object.values(db.users).some(x => x.phone === ph)) return J(res, 409, { error: 'Bu numara kayıtlı' });
-    const code = rid(3).toUpperCase(); const u = { id: rid(6), role: 'K', phone: ph, name, plaka: '', durak: clean(B.durak, 40), code, status: 'approved', avail: false, rs: 0, rn: 0, nA: 0, nB: 0, hist: [], created: now() }; db.users[u.id] = u; save(); return J(res, 200, { code });
-  }
   if (M === 'POST' && p === '/api/admin/sos') { const e = db.sos.find(x => x.id === B.id); if (e) { e.open = false; save(); } return J(res, 200, { ok: 1 }); }
-  if (M === 'POST' && p === '/api/admin/delete') { const u = db.users[B.id]; if (!u || u.active) return J(res, 400, { error: 'Silinemez' }); delete db.users[B.id]; save(); return J(res, 200, { ok: 1 }); }
-  if (M === 'POST' && p === '/api/admin/settings') {
-    const s = db.settings, lim = { radiusKm: [0.5, 50], wideKm: [1, 100], callSec: [5, 30], tAcilis: [0, 1000], tKm: [1, 500], tDk: [0, 100], tBekle: [0, 100], tTol: [1, 60], tGece: [0, 200], geceBas: [0, 23], geceBit: [0, 23], katipFee: [0, 1000], locFreshSec: [30, 900] };
-    const before = JSON.stringify([s.tAcilis, s.tKm, s.tDk, s.tGece]);
-    for (const k in lim) if (B[k] !== undefined) { const v = +B[k]; if (isFinite(v) && v >= lim[k][0] && v <= lim[k][1]) s[k] = v; }
-    if (before !== JSON.stringify([s.tAcilis, s.tKm, s.tDk, s.tGece])) { s.tTarih = now(); db.tlog.unshift({ ts: now(), acilis: s.tAcilis, km: s.tKm, dk: s.tDk, gece: s.tGece }); db.tlog.length = Math.min(db.tlog.length, 20); }
-    save(); return J(res, 200, { settings: s });
-  }
+  if (M === 'POST' && p === '/api/admin/delete') { const u = db.users[B.id]; if (!u) return J(res, 400, { error: 'Silinemez' }); delete db.users[B.id]; save(); return J(res, 200, { ok: 1 }); }
+  if (M === 'POST' && p === '/api/admin/settings') { const ph = normPhone(B.sosPhone); if (B.sosPhone !== undefined) { if (!ph) return J(res, 400, { error: 'Acil durum telefonu geçersiz.' }); db.settings.sosPhone = ph; } save(); return J(res, 200, { settings: db.settings }); }
   return J(res, 404, { error: 'Bulunamadı' });
 }
 
-// açılışta takılı kalmış transferleri temizle
-for (const id in db.transfers) { const t = db.transfers[id]; if (!['done', 'cancelled'].includes(t.status) && now() - t.created > 3 * 3600000) { t.status = 'cancelled'; } }
-for (const id in db.users) { const u = db.users[id], t = u.active && db.transfers[u.active]; if (u.active && (!t || ['done', 'cancelled'].includes(t.status) || now() - t.created > 3 * 3600000)) { u.active = null; } if (u.avBefore !== undefined && !u.active) { u.avail = u.avBefore; u.avBefore = undefined; } }
-for (const id in db.transfers) { const t = db.transfers[id]; if (t.status === 'searching') { t.status = 'nomatch'; } }
-save();
+save(); // açılışta veritabanı dosyası her zaman oluşsun (yedek bunu okur)
 // ---------- odalar (yazılı sohbet) ----------
 const DEF_ROOMS = [{ id: 'genel', name: 'Genel sohbet' }, { id: 'ist', name: 'İstanbul Havalimanı' }, { id: 'saw', name: 'Sabiha Gökçen Havalimanı' }, { id: 'gece', name: 'Gece ekibi' }];
 const ROOM_KEEP = 48 * 3600000, MAX_ROOMS = 300, lastVoice = {};
