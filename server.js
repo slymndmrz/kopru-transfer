@@ -1,6 +1,6 @@
 'use strict';
 // Köprü Transfer - pilot sunucusu. Sıfır bağımlılık: yalnızca Node 18+ gerekir.
-const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto');
+const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
 const PORT = +process.env.PORT || 3000;
 const DATA = process.env.DATA_DIR || path.join(__dirname, 'data');
 const PUB = path.join(__dirname, 'public');
@@ -20,7 +20,7 @@ const PANO = process.env.APP_MODE === 'pano'; // devir panosu: eşleştirme, ça
 const BRAND = { name: process.env.APP_NAME || (PANO ? 'Taksi Transfer' : 'Köprü Transfer'), short: process.env.APP_SHORT || (process.env.APP_NAME || (PANO ? 'Taksi' : 'Köprü')).split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
 const BRAND_DIR = path.join(DATA, 'brand');
 const brandSub = t => t.replace(/Köprü Transfer/g, BRAND.name);
-const LEGAL_V = '2026-12-17';
+const LEGAL_V = '2026-12-18';
 const LEGAL_VARS = { ADI: BRAND.name, SURUM: LEGAL_V, SORUMLU: process.env.CONTROLLER_NAME || '[VERİ SORUMLUSU ADI SOYADI]', ADRES: process.env.CONTROLLER_ADDR || '[ADRES]', EPOSTA: process.env.CONTROLLER_EMAIL || '[E-POSTA]', TEL: process.env.SUPPORT_PHONE || '', DESTEK: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '[DESTEK E-POSTASI]', BARINDIRMA: process.env.HOST_NAME || '[BARINDIRMA SAĞLAYICISI]', BARINDIRMA_ULKE: process.env.HOST_COUNTRY || '[ÜLKE]' };
 const LEGAL = { aydinlatma: 'Aydınlatma Metni', 'acik-riza': 'Açık Rıza Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
 const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -57,13 +57,13 @@ async function smsSend(phone, text) {
   console.log('[SMS-LOG] 0' + phone + ': ' + text); return true;
 }
 // e-posta (isteğe bağlı): MAIL_PROVIDER=brevo (BREVO_KEY) veya resend (RESEND_KEY); MAIL_FROM gönderen adres. Yoksa yalnızca günlüğe yazılır.
-async function mailSend(to, subject, text) {
+async function mailSend(to, subject, text, att) {
   const mp = process.env.MAIL_PROVIDER, from = process.env.MAIL_FROM || '';
   try {
-    if (mp === 'brevo') { const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': process.env.BREVO_KEY || '' }, body: JSON.stringify({ sender: { email: from, name: process.env.APP_NAME || 'Taksi Transfer' }, to: [{ email: to }], subject, textContent: text }) }); return r.ok; }
-    if (mp === 'resend') { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.RESEND_KEY || '') }, body: JSON.stringify({ from, to: [to], subject, text }) }); return r.ok; }
+    if (mp === 'brevo') { const r = await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'content-type': 'application/json', 'api-key': process.env.BREVO_KEY || '' }, body: JSON.stringify(Object.assign({ sender: { email: from, name: process.env.APP_NAME || 'Taksi Transfer' }, to: [{ email: to }], subject, textContent: text }, att ? { attachment: [{ name: att.name, content: att.b64 }] } : {})) }); return r.ok; }
+    if (mp === 'resend') { const r = await fetch('https://api.resend.com/emails', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (process.env.RESEND_KEY || '') }, body: JSON.stringify(Object.assign({ from, to: [to], subject, text }, att ? { attachments: [{ filename: att.name, content: att.b64 }] } : {})) }); return r.ok; }
   } catch (e) { return false; }
-  console.log('[MAIL-LOG] ' + to + ': ' + subject + ' / ' + text); return true;
+  console.log('[MAIL-LOG] ' + to + ': ' + subject + ' / ' + text + (att ? ' [ek: ' + att.name + ', ' + att.b64.length + ' karakter]' : '')); return true;
 }
 const pwr = new Map(); // şifre sıfırlama kodları, yalnızca bellekte
 async function otpSend(phone, ipa) {
@@ -180,6 +180,15 @@ function meOut(u) { const o = { me: pubUser(u) }; if (u.active && db.transfers[u
 const adminFails = new Map();
 const isAdmin = req => safeEq(req.headers['x-admin'] || '', ADMIN);
 
+// ---------- Hareketsizlikte çevrimdışı ----------
+// 2 saat boyunca uygulamada hiçbir işlem yapmayan çevrimiçi kullanıcı çevrimdışı olur; isterse tek dokunuşla tekrar çevrimiçi olur.
+const IDLE_MS = (+process.env.IDLE_MIN || 120) * 60000;
+setInterval(() => { const t = now(); let ch = false; for (const u of Object.values(db.users)) { if (!u.avail) continue; const last = u.lastAct || u.created || 0; if (t - last > IDLE_MS) { u.avail = false; delete upos[u.id]; ch = true; send(u.id, 'pano', { kind: 'autooff' }); } } if (ch) save(); }, 60000).unref();
+// ---------- Davet ----------
+const INVITE_ONLY = process.env.INVITE_ONLY !== '0';
+const INV_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function invNew(by, days) { db.invites = db.invites || {}; let c; do { c = Array.from(crypto.randomBytes(6)).map(x => INV_CH[x % INV_CH.length]).join(''); } while (db.invites[c]); db.invites[c] = { by, at: now(), exp: now() + days * 864e5, used: null }; return c; }
+function invPrune() { const t = now() - 30 * 864e5; for (const c in (db.invites || {})) { const v = db.invites[c]; if ((v.used && v.usedAt < t) || (!v.used && v.exp < t)) delete db.invites[c]; } }
 // ---------- Devir sebebi ----------
 // Taksiciler (plakası olan) ilan verirken sebep seçer. Katipler (plakasız) seçmez.
 // Sebep yalnızca kayıtta ve yönetici panelinde durur; ilanı alan taksici görmez. Sağlık ayrıntısı istenmez (KVKK özel nitelikli veri).
@@ -361,7 +370,7 @@ async function api(req, res, p, url) {
     return admin(req, res, p, M);
   }
   { const lm = p.match(/^\/api\/legal\/([a-z-]+)$/); if (lm && M === 'GET') { const h = LEGAL[lm[1]] && legalHtml(lm[1]); return h ? J(res, 200, { title: LEGAL[lm[1]], html: h, v: LEGAL_V }) : J(res, 404, { error: 'Yok' }); } }
-  if (p === '/api/config' && M === 'GET') return J(res, 200, { places: !!GKEY, name: BRAND.name, slogan: BRAND.slogan, pano: PANO, first: PANO && CLAIM_FIRST, msgs: MSGS, wa: String(process.env.ADMIN_WA || '').replace(/\D/g, ''), tel: process.env.SUPPORT_PHONE || '', mail: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '' });
+  if (p === '/api/config' && M === 'GET') return J(res, 200, { invite: PANO && INVITE_ONLY && Object.keys(db.users).length > 0, places: !!GKEY, name: BRAND.name, slogan: BRAND.slogan, pano: PANO, first: PANO && CLAIM_FIRST, msgs: MSGS, wa: String(process.env.ADMIN_WA || '').replace(/\D/g, ''), tel: process.env.SUPPORT_PHONE || '', mail: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '' });
   // --- SSE ---
   if (p === '/api/events' && M === 'GET') {
     const u = authUser(req); if (!u) return J(res, 401, { error: 'Giriş gerekli' });
@@ -418,8 +427,11 @@ async function api(req, res, p, url) {
         if (!pwOk(b.pin)) return J(res, 400, { error: PW_MSG });
         const em = clean(b.email, 80); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return J(res, 400, { error: 'E-posta geçersiz. İsteğe bağlı, boş bırakabilirsiniz.' });
         if (limited('rg' + ip(req), +process.env.SIGNUP_PER_DAY || 10, 86400000)) return J(res, 429, { error: 'Bugün çok fazla kayıt denendi. Yarın tekrar deneyin.' });
+        // Davetle üyelik (Zello gibi): belge veya kimlik istenmez, bir üyenin davet kodu gerekir. İlk üye (kurucu) davetsiz girer.
+        let inv = null; const anyUser = Object.keys(db.users).length > 0;
+        if (INVITE_ONLY && anyUser) { const dc = String(b.davet || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); inv = (db.invites || {})[dc]; if (!inv || inv.used || inv.exp < now()) return J(res, 400, { error: dc ? 'Davet kodu geçersiz veya süresi dolmuş. Sizi davet edenden yeni kod isteyin.' : 'Taksi Transfer’e davetle üye olunur. Davet kodunuzu yazın.' }); }
         const nu = { id: rid(6), role: 'T', phone, name, plaka: pl || '', durak: clean(b.durak, 40), email: em, pin: hashCode(phone, b.pin), status: 'approved', avail: !PANO, rs: 0, rn: 0, nA: 0, nB: 0, hist: [], created: now(), legal: { v: LEGAL_V, ts: now(), mk: !!b.marketing, ip: ip(req) } };
-        db.users[nu.id] = nu; save(); return finishLogin(req, res, nu);
+        if (inv) { inv.used = nu.id; inv.usedAt = now(); nu.invitedBy = inv.by; } db.users[nu.id] = nu; save(); return finishLogin(req, res, nu);
       }
       const so = await otpSend(phone, ip(req)); if (so.error) return J(res, 429, { error: so.error });
       pendReg.set(phone, { ts: now(), name, pl, durak: clean(b.durak, 40), mk: !!b.marketing, ip: ip(req) });
@@ -453,6 +465,8 @@ async function api(req, res, p, url) {
   }
   const U = authUser(req);
   if (!U) return J(res, 401, { error: 'Giriş gerekli' });
+  // Kullanıcı işlemi sayılanlar: konum ve canlı bağlantı dışındaki her POST (dokunuşta gelen /api/ping dahil).
+  if (M === 'POST' && p !== '/api/pos') U.lastAct = now();
   if (M === 'GET' && p === '/api/me') return J(res, 200, meOut(U));
   if (M === 'POST' && p === '/api/logout') { delete db.sessions[cookies(req).sid]; save(); return J(res, 200, { ok: 1 }, { 'set-cookie': 'sid=; Path=/; Max-Age=0' }); }
   if (M === 'POST' && (p === '/api/consent' || p === '/api/marketing' || p === '/api/account/delete')) {
@@ -479,7 +493,7 @@ async function api(req, res, p, url) {
     const t = U.active ? db.transfers[U.active] : null, ot = t ? db.users[t.a === U.id ? t.b : t.a] : null;
     const e = { id: rid(4), uid: U.id, name: U.name, phone: U.phone, plaka: U.plaka, lat: ok ? lat : (U.lat || null), lng: ok ? lng : (U.lng || null), other: ot ? { name: ot.name, phone: ot.phone, plaka: ot.plaka } : null, ts: now(), open: true };
     db.sos.unshift(e); db.sos.length = Math.min(db.sos.length, 100); save();
-    smsSend(ST().sosPhone || '5428489271', 'ACIL: ' + U.name + ' ' + (U.plaka || '') + ' 0' + U.phone + (e.lat ? ' konum ' + e.lat.toFixed(5) + ',' + e.lng.toFixed(5) : ' konum yok') + (ot ? ' eslesen ' + ot.name + ' 0' + ot.phone : '')).catch(() => { });
+    smsSend(ST().sosPhone || '5428489271', 'ACIL (112 araniyor): ' + U.name + ' ' + (U.plaka || '') + ' 0' + U.phone + (e.lat ? ' konum ' + e.lat.toFixed(5) + ',' + e.lng.toFixed(5) : ' konum yok') + (ot ? ' eslesen ' + ot.name + ' 0' + ot.phone : '')).catch(() => { });
     return J(res, 200, { ok: 1 });
   }
   if (PANO && M === 'POST' && p === '/api/pos') {
@@ -500,6 +514,12 @@ async function api(req, res, p, url) {
     let f; try { f = fs.readFileSync(path.join(VDIR, vmm[1] + '.' + (VEXT[v.mime] || 'webm'))); } catch (e) { return J(res, 404, { error: 'Ses bulunamadı.' }); }
     res.writeHead(200, { 'content-type': v.mime, 'content-length': f.length, 'cache-control': 'private, max-age=86400' }); return res.end(f);
   }
+  if (PANO && p === '/api/invite') {
+    db.invites = db.invites || {}; const mine = () => Object.entries(db.invites).filter(([c, v]) => v.by === U.id && !v.used && v.exp > now()).map(([c, v]) => ({ code: c, exp: v.exp })), n = Object.values(db.users).filter(x => x.invitedBy === U.id).length;
+    if (M === 'GET') return J(res, 200, { codes: mine(), invited: n });
+    if (M === 'POST') { if (mine().length >= 5) return J(res, 409, { error: 'En fazla 5 açık davet kodunuz olabilir. Kullanılmayanlar 7 günde kendiliğinden düşer.' }); if (limited('iv' + U.id, 10, 864e5)) return J(res, 429, { error: 'Bugün çok fazla davet oluşturuldu.' }); invNew(U.id, 7); invPrune(); save(); return J(res, 200, { codes: mine(), invited: n }); }
+  }
+  if (M === 'POST' && p === '/api/ping') { return J(res, 200, { ok: 1 }); }
   if (PANO && (p === '/api/durak' || p.startsWith('/api/durak/'))) return await durakApi(req, res, p, M, U);
   if (PANO && (p === '/api/rooms' || p.startsWith('/api/room/'))) return await roomApi(req, res, p, M, U);
   if (PANO && (p === '/api/ilan' || p.startsWith('/api/ilan/') || p.startsWith('/api/places/'))) return await ilanApi(req, res, p, M, U);
@@ -539,7 +559,7 @@ async function api(req, res, p, url) {
     const th = db.support[U.id] = db.support[U.id] || { m: [], a: 0, u: 0 }; th.m.push({ f: 'u', t: tx, ts: now() }); th.a++; if (th.m.length > 200) th.m.splice(0, th.m.length - 200); save();
     return J(res, 200, { msgs: th.m.slice(-100) });
   }
-  if (M === 'POST' && p === '/api/avail') { U.avail = !!B.avail; if (!U.avail) delete upos[U.id]; save(); return J(res, 200, meOut(U)); }
+  if (M === 'POST' && p === '/api/avail') { U.avail = !!B.avail; if (U.avail) U.lastAct = now(); if (!U.avail) delete upos[U.id]; save(); return J(res, 200, meOut(U)); }
   if (M === 'POST' && p === '/api/report') {
     if (limited('rp' + U.id, 10, 3600000)) return J(res, 429, { error: 'Çok fazla bildirim' });
     db.reports.unshift({ id: rid(4), uid: U.id, name: U.name, phone: U.phone, tid: clean(B.tid, 20), reason: clean(B.reason, 40), note: clean(B.note, 300), ts: now() }); db.reports.length = Math.min(db.reports.length, 300); save(); return J(res, 200, { ok: 1 });
@@ -636,7 +656,7 @@ async function admin(req, res, p, M) {
     const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, lic: u.lic, card: u.card, code: u.role === 'K' ? u.code : undefined, count: (u.nA || 0) + (u.nB || 0), rating: u.rn ? +(u.rs / u.rn).toFixed(1) : null, created: u.created, online: !!(clients.get(u.id) && clients.get(u.id).size) }));
     const transfers = Object.values(db.transfers).sort((a, b) => b.created - a.created).slice(0, 40).map(t => ({ id: t.id, a: (db.users[t.a] || {}).name, b: (db.users[t.b] || {}).name, semt: t.semt, status: t.status, km: t.km, tutar: t.tutar, flag: t.flag, created: t.created }));
     const threads = Object.keys(db.support).filter(id => db.users[id] && db.support[id].m.length).map(id => { const th = db.support[id], l = th.m[th.m.length - 1]; return { id, name: db.users[id].name, phone: db.users[id].phone, last: l.t, lastFrom: l.f, ts: l.ts, unread: th.a }; }).sort((a, b) => b.ts - a.ts);
-    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, yon: i.yon, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
+    return J(res, 200, { users, transfers, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), tlog: db.tlog, pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, yon: i.yon, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, yon: i.yon, semt: i.semt, status: i.status })) });
   }
   if (M === 'GET' && p.startsWith('/api/admin/lastotp/') && SMS === 'log') return J(res, 200, { code: lastCode.get(p.slice(19)) || null });
   if (M === 'GET' && p.startsWith('/api/admin/lic/')) {
@@ -655,6 +675,19 @@ async function admin(req, res, p, M) {
     db.roomrep = db.roomrep.filter(r => r.mid !== B.mid); save(); for (const [uid] of clients) send(uid, 'room', { room: B.room, del: B.mid }); return J(res, 200, { ok: 1 });
   }
   if (M === 'GET' && p === '/api/admin/trafik') { tFlush(); const d = String(new URL(req.url, 'http://x').searchParams.get('d') || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return J(res, 200, { days: fs.readdirSync(TDIR).filter(f => f.endsWith('.log')).map(f => f.slice(0, 10)).sort().reverse() }); let b; try { b = fs.readFileSync(tFile(d)); } catch (e) { return J(res, 404, { error: 'Bu güne ait kayıt yok.' }); } res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'content-disposition': 'attachment; filename="trafik-' + d + '.log"' }); return res.end(b); }
+  if (M === 'POST' && p === '/api/admin/dk') {
+    dkDb(); const st = db.duraks[B.sid]; if (!st) return J(res, 404, { error: 'Durak yok.' });
+    if (B.op === 'unqueue') { dkRemove(st, B.uid, 'yönetim tarafından sıradan çıkarıldı'); }
+    else if (B.op === 'kick') { if (db.dmem[B.uid] && db.dmem[B.uid].sid === st.id) { dkQuit(B.uid, 'yönetim tarafından duraktan çıkarıldı'); if (db.users[B.uid]) db.users[B.uid].durak = ''; } }
+    else if (B.op === 'founder') { if (db.dmem[B.uid] && db.dmem[B.uid].sid === st.id) { if (db.dmem[st.founder]) db.dmem[st.founder].role = 'sofor'; st.founder = B.uid; db.dmem[B.uid].role = 'kurucu'; dkLog(st, dkName(B.uid) + ' yönetim tarafından kurucu yapıldı'); dkPush(st); } }
+    else if (B.op === 'rename') { const n = clean(B.name, 30); if (n.length < 3) return J(res, 400, { error: 'Ad en az 3 harf.' }); st.name = n; for (const k of dkMembers(st)) db.users[k].durak = n; dkPush(st); }
+    else if (B.op === 'delete') { for (const k of dkMembers(st)) { delete db.dmem[k]; delete dpos[k]; send(k, 'durak', {}); } delete db.duraks[st.id]; }
+    else return J(res, 400, { error: 'Geçersiz işlem.' });
+    save(); return J(res, 200, { ok: 1 });
+  }
+  if (M === 'POST' && p === '/api/admin/invite') { const c = invNew('admin', 30); save(); return J(res, 200, { code: c }); }
+  if (M === 'POST' && p === '/api/admin/ilanclose') { const i = db.ilan.find(x => x.id === B.id); if (!i) return J(res, 404, { error: 'İlan yok.' }); i.status = 'closed'; broadcastPano(null, { kind: 'gone', id: i.id }); save(); return J(res, 200, { ok: 1 }); }
+  if (M === 'POST' && p === '/api/admin/backupmail') { const ok = await backupMail(true); return J(res, ok ? 200 : 400, ok ? { ok: 1 } : { error: 'Gönderilemedi. Render’da BACKUP_PASS (en az 10 karakter), BACKUP_EMAIL veya CONTROLLER_EMAIL ve mail ayarlarını kontrol edin.' }); }
   if (M === 'POST' && p === '/api/admin/roomadd') { const name = clean(B.name, 30); if (name.length < 3) return J(res, 400, { error: 'Oda adı en az 3 harf.' }); const L = roomList(); if (L.some(r => r.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'))) return J(res, 409, { error: 'Bu isimde oda var.' }); L.push({ id: rid(4), name, by: null, ts: now(), def: true }); save(); broadcastAll('rooms', {}); return J(res, 200, { ok: 1 }); }
   if (M === 'POST' && p === '/api/admin/roomkeep') { const r = roomList().find(x => x.id === B.id); if (!r || r.base) return J(res, 400, { error: 'Oda yok.' }); r.def = !!B.keep; if (!r.def) r.act = now(); save(); broadcastAll('rooms', {}); return J(res, 200, { ok: 1 }); }
   if (M === 'POST' && p === '/api/admin/roomdel') { roomList(); db.roomList = db.roomList.filter(r => r.id !== B.id || r.base); delete db.rooms[B.id]; if (db.roomMem) delete db.roomMem[B.id]; save(); broadcastAll('rooms', {}); return J(res, 200, { ok: 1 }); }
@@ -881,4 +914,16 @@ async function ilanApi(req, res, p, M, U) {
 // günlük yedek (son 7 gün)
 function backup() { try { const d = path.join(DATA, 'backup'); fs.mkdirSync(d, { recursive: true }); if (fs.existsSync(DBF)) fs.copyFileSync(DBF, path.join(d, 'db-' + new Date().toISOString().slice(0, 10) + '.json')); fs.readdirSync(d).sort().slice(0, -7).forEach(f => fs.unlinkSync(path.join(d, f))); } catch (e) { console.log('yedek hatası', e.message); } }
 setTimeout(backup, 60000).unref(); setInterval(backup, 864e5).unref();
+// Haftalık yedek maili: veritabanı sıkıştırılır ve BACKUP_PASS ile AES-256-GCM şifrelenir, BACKUP_EMAIL (yoksa CONTROLLER_EMAIL) adresine gider.
+// Şifresiz kişisel veri maille gönderilmez: BACKUP_PASS yoksa mail atılmaz. Açmak için: node tools/yedek-ac.js dosya.ttb şifre
+function backupEnc(pass) { const raw = zlib.gzipSync(fs.readFileSync(DBF)), salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(pass, salt, 32), c = crypto.createCipheriv('aes-256-gcm', key, iv), enc = Buffer.concat([c.update(raw), c.final()]); return Buffer.concat([Buffer.from('TTB1'), salt, iv, c.getAuthTag(), enc]); }
+async function backupMail(force) {
+  const to = process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL, pass = process.env.BACKUP_PASS;
+  if (!to || !pass || pass.length < 10 || !fs.existsSync(DBF)) { if (force) console.log('Yedek maili atılmadı: BACKUP_PASS (en az 10 karakter) ve BACKUP_EMAIL/CONTROLLER_EMAIL gerekli.'); return false; }
+  if (!force && db.lastBackupMail && now() - db.lastBackupMail < 7 * 864e5) return false;
+  const d = new Date().toISOString().slice(0, 10), b64 = backupEnc(pass).toString('base64');
+  const ok = await mailSend(to, BRAND.name + ' haftalık yedek ' + d, 'Ekteki dosya ' + BRAND.name + ' veritabanının şifreli yedeğidir (' + d + '). Açmak için şifre gerekir. Bu maili silmeyin, güvenli bir klasörde saklayın.\n\nKişi sayısı: ' + Object.keys(db.users).length + ' · Durak: ' + Object.keys(db.duraks || {}).length + '\nNot: Sesli mesajlar ve 5651 trafik kayıtları bu yedeğe dahil değildir; onlar sunucu diskinde durur.', { name: 'taksi-yedek-' + d + '.ttb', b64 });
+  if (ok) { db.lastBackupMail = now(); save(); } return ok;
+}
+setTimeout(() => backupMail(false), 120000).unref(); setInterval(() => backupMail(false), 6 * 3600000).unref();
 server.listen(PORT, () => console.log(BRAND.name + ' çalışıyor: http://localhost:' + PORT + '  (yönetici: /admin)'));

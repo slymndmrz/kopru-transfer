@@ -26,6 +26,14 @@ services:
         sync: false
       - key: CONTROLLER_EMAIL
         sync: false
+      - key: BACKUP_PASS
+        sync: false
+      - key: BACKUP_EMAIL
+        sync: false
+      - key: INVITE_ONLY
+        value: "1"
+      - key: IDLE_MIN
+        value: "120"
       - key: HOST_NAME
         value: Render Services, Inc.
       - key: HOST_COUNTRY

@@ -39,6 +39,9 @@ Taksiciler uygulamada "Yönetime yaz" ile size mesaj atar. /admin > Mesajlar bö
 ## Yasal metinler (KVKK) — YAYINDAN ÖNCE YAPIN
 - Metinler `legal/*.md` içindedir. Köşeli parantezli yerler ortam değişkenleriyle dolar:
   `CONTROLLER_NAME`, `CONTROLLER_ADDR`, `CONTROLLER_EMAIL`, `HOST_NAME`, `HOST_COUNTRY`.
+- Davetle üyelik: `INVITE_ONLY=1` (varsayılan). İlk kayıt olan kişi (kurucu) davetsiz girer; sonra herkes bir üyenin 7 günlük tek kullanımlık koduyla katılır. Yönetici panelinden 30 günlük kod üretilir. Belge, ruhsat veya kimlik istenmez.
+- Hareketsizlik: `IDLE_MIN=120`. 2 saat hiçbir işlem yapmayan çevrimiçi kullanıcı çevrimdışı olur; tek dokunuşla tekrar çevrimiçi olur.
+- Haftalık yedek maili: `BACKUP_PASS` (en az 10 karakter, kimseyle paylaşmayın) ve `BACKUP_EMAIL` (yoksa `CONTROLLER_EMAIL`). Veritabanı sıkıştırılıp AES-256-GCM ile şifrelenir, `.ttb` eki olarak gider. Açmak için: `node tools/yedek-ac.js dosya.ttb "şifre"`. Şifre yoksa mail atılmaz.
 - Sayfalar: `/gizlilik`, `/aydinlatma`, `/kullanim`, `/acik-riza`, `/hesap-silme` (Play ve App Store için bu adresleri girin).
 - Metinler taslaktır. Yayından önce bir avukata gösterin. Metni değiştirirseniz `server.js` içinde `LEGAL_V` tarihini güncelleyin; herkesten yeniden onay istenir.
 - Kayıtta onay tarihi, sürümü ve IP saklanır. Hesap silme: Profil > Hesabımı sil.

@@ -27,7 +27,8 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. madd
 - **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum iznini reddederseniz ilanlar sizde en son halkada görünür ve ilanınız konumsuz gider.
 - **Durak sırası:** Bir durağa katılırsanız; durak adı, vardiyanız, sıra alma saatiniz ve sıradaki hareketleriniz (sıra aldı, yolcu aldı, itiraz, konum doğrulama) durağın diğer şoförlerine görünür. Sıra alırken, itiraz ederken ve doğrulama yaparken konumunuzun durak alanının içinde olup olmadığı kontrol edilir. Bu kontrol için konum yalnızca sunucu belleğinde en fazla 2 dakika tutulur, kaydedilmez. Durağın sabit noktası, durağı kuran şoförün o anki konumudur. Duraktan ayrıldığınızda veya hesabınızı sildiğinizde sıra kaydınız silinir, durak hareket kaydında yalnızca adınız kalır.
 - **Destek ve şikâyet:** yönetime yazdığınız mesajlar.
-- **Acil durum bildirimi:** "ACİL" düğmesine basarsanız adınız, plakanız, telefonunuz ve (izin verirseniz) o anki konumunuz yönetime iletilir.
+- **Davet bilgisi:** üyeliğiniz hangi davet koduyla açıldıysa, kodu veren üye ve tarih kaydedilir. Böylece kötüye kullanımda davet zinciri takip edilebilir. Siz de başkasını davet ederseniz kaç kişi davet ettiğiniz size gösterilir.
+- **Acil durum bildirimi:** "ACİL" düğmesine basarsanız telefonunuz 112'yi arar. Aynı anda adınız, plakanız, telefonunuz ve (izin verirseniz) o anki konumunuz yönetime SMS ile iletilir. 112 araması telefonunuzun kendi aramasıdır, Uygulama arama içeriğini görmez.
 - **Teknik kayıt:** IP adresi, oturum bilgisi, cihaz ve tarayıcı bilgisi, metinleri okuduğunuza dair onay kaydı (tarih, sürüm).
 
 - **Trafik bilgisi (5651 sayılı Kanun):** Uygulamaya yaptığınız her bağlantının IP adresi, tarih ve saati, istenen adres, işlem türü ve sonucu kaydedilir. Bu kayıt yer sağlayıcı olarak kanunen tutulur, içerik (mesaj veya ses) içermez.
@@ -68,6 +69,7 @@ Verileriniz uygulama üzerinden, sizin girdiğiniz bilgiler ve cihazınızın iz
 - Yakınlık konumu bellekte en çok 5 dakika tutulur ve saklanmaz. İlan kayıtları (yön, semt, zaman), konum bilgisi silinerek ve kişiyi belirleyemeyecek şekilde saklanabilir. Konum, ilan kapanınca silinir.
 - Destek mesajları hesabınızla birlikte silinir.
 - Trafik bilgisi (IP, tarih-saat, işlem) 5651 sayılı Kanun gereği 1 yıl saklanır, sonra otomatik silinir. Bu kayıtlar değiştirilemeyecek şekilde tutulur ve yalnızca yetkili kurumların talebiyle paylaşılır.
+- Veri kaybını önlemek için veritabanının şifreli yedeği alınır: sunucuda son 7 günlük kopya tutulur, haftada bir de güçlü bir şifreyle (AES-256) şifrelenmiş kopya veri sorumlusunun e-posta adresine gönderilir. Yedekler yalnızca geri yükleme için kullanılır; silinen hesaplar yeni yedeklerden de düşer.
 - Hukuken saklanması gereken diğer veriler, ilgili süre boyunca saklanır.
 
 ## 9. Haklarınız (KVKK m.11)
