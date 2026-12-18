@@ -2,7 +2,7 @@ const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),p
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'r'));
 // eski veritabanı: 'havalimani' sabit odası var
 fs.writeFileSync(path.join(D,'db.json'),JSON.stringify({users:{},sessions:{},transfers:{},reports:[],support:{},sos:[],tlog:[],ilan:[],rooms:{},roomMem:{},roomrep:[],roomList:[{id:'genel',name:'Genel sohbet',by:null,ts:0,def:true},{id:'havalimani',name:'Havalimanı',by:null,ts:0,def:true}]}));
-const ENV={...process.env,PORT:'4582',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'};
+const ENV={...process.env,PORT:'4582',DATA_DIR:D,INVITE_ONLY:'0',VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'};
 const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:ENV});
 const B='http://localhost:4582';let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};
 async function rq(m,p,b,ck,h){const r=await fetch(B+p,{method:m,headers:{'content-type':'application/json',cookie:ck||'',...(h||{})},body:(b===undefined||b===null)?undefined:(Buffer.isBuffer(b)?b:JSON.stringify(b))});const ct=r.headers.get('content-type')||'';const j=ct.includes('json')?await r.json():{bin:Buffer.from(await r.arrayBuffer()),ct};return{s:r.status,j,c:(r.headers.get('set-cookie')||'').split(';')[0]};}

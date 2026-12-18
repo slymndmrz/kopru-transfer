@@ -1,13 +1,13 @@
 const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'kt'));
-const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4591',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4591',DATA_DIR:D,INVITE_ONLY:'0',VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
 let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4591';
 const req=(m,p,b,ck,h)=>fetch(B+p,{method:m,headers:Object.assign({'content-type':'application/json',cookie:ck||''},h||{}),body:b?JSON.stringify(b):undefined}).then(async r=>({s:r.status,j:await r.json().catch(()=>({})),c:(r.headers.get('set-cookie')||'').split(';')[0]}));
 const A=(p,b)=>req(b?'POST':'GET','/api/admin/'+p,b,'',{'x-admin':'adm1234567'});
 const reg=(n,ph,pl)=>req('POST','/api/register',{name:n,phone:ph,plaka:pl,durak:'',pin:'Taksi.2026a',ack:true,terms:true,loc:true});
 const P={lat:41.08,lng:29.03};
 setTimeout(async()=>{try{
- const a=(await reg('Ali Kaya','05301000011','34 T 1101')).c, b=(await reg('Veli Yılmaz','05301000012','34 T 1102')).c;
+ await reg('Kurucu Bey','05301000010','34 T 1100');const a=(await reg('Ali Kaya','05301000011','34 T 1101')).c, b=(await reg('Veli Yılmaz','05301000012','34 T 1102')).c;
  await req('POST','/api/avail',{avail:true},a);await req('POST','/api/avail',{avail:true},b);
  await req('POST','/api/pos',{...P,acc:10},a);await req('POST','/api/pos',{...P,acc:10},b);
  let r=await req('POST','/api/ilan',{semt:'Kadıköy',inf:true,sebep:'mola',lat:P.lat,lng:P.lng},a);t(r.s===200,'ilan without direction accepted');

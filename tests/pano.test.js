@@ -1,7 +1,7 @@
 const {spawn}=require('child_process');const fs=require('fs');
 const D=fs.mkdtempSync(require('path').join(require('os').tmpdir(),'pd'));
 const P=4571;
-const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:Object.assign({},process.env,{PORT:P,DATA_DIR:D,ADMIN_PASS:'adm1234567',INVITE_ONLY:'0',OTP_GAP_MS:'0',SIGNUP_PER_DAY:'200',APP_NAME:'Köprü Pano'})});
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),stdio:['ignore','pipe','inherit'],env:Object.assign({},process.env,{PORT:P,DATA_DIR:D,ADMIN_PASS:'adm1234567',INVITE_ONLY:'0',VERIFY_REQUIRED:'0',OTP_GAP_MS:'0',SIGNUP_PER_DAY:'200',APP_NAME:'Köprü Pano'})});
 let LOGS='';sv.stdout.on('data',d=>{LOGS+=d;process.stdout.write(d)});let ok=0,bad=0;const t=(n,c)=>{c?ok++:(bad++,console.log('FAIL',n))};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function call(m,p,b,ck,h){const r=await fetch('http://localhost:'+P+p,{method:m,headers:Object.assign({'content-type':'application/json'},ck?{cookie:ck}:{},h||{}),body:b?JSON.stringify(b):undefined});const sc=r.headers.get('set-cookie');let j={};try{j=await r.json()}catch(e){}return {s:r.status,j,ck:sc?sc.split(';')[0]:null}}
@@ -63,7 +63,7 @@ async function reg(name,phone,plaka){
  const rg2=await call('GET','/api/room/genel',null,B.ck);t('msg gone',rg2.j.msgs.length===0);
  const nr=await call('GET','/api/room/yok',null,B.ck);t('bad room',nr.s===404);
  const cr=await call('POST','/api/rooms',{name:'Sultanahmet'},A.ck);t('room create',cr.s===200&&cr.j.room.name==='Sultanahmet');
- const noloc=await call('POST','/api/register',{name:'Loc Yok',phone:'05301110077',plaka:'34 T 7777',pin:'Taksi.2026a',ack:true,terms:true});t('register needs loc consent',noloc.s===400);
+ const noloc=await call('POST','/api/register',{name:'Loc Yok',phone:'05301110077',plaka:'34 T 7777',pin:'Taksi.2026a',ack:true,terms:true});t('register without location ok',noloc.s===200);
  const cr2=await call('POST','/api/rooms',{name:'sultanahmet'},B.ck);t('dup room rejected',cr2.s===409);
  const cr3=await call('POST','/api/rooms',{name:'ab'},B.ck);t('short room rejected',cr3.s===400);
  const rl2=await call('GET','/api/rooms',null,B.ck);t('room listed',rl2.j.rooms.length===5);

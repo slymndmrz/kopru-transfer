@@ -6,7 +6,7 @@ const g=http.createServer((q,r)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{
  if(q.url.startsWith('/v1/places:autocomplete'))r.end(JSON.stringify({suggestions:[{placePrediction:{placeId:'ChIJabcdefghij1',text:{text:'Acıbadem, Kadıköy/İstanbul'},structuredFormat:{mainText:{text:'Acıbadem'},secondaryText:{text:'Kadıköy/İstanbul, Türkiye'}}}}]}));
  else r.end(JSON.stringify({id:'ChIJabcdefghij1'}));});}).listen(4590);
 fs.writeFileSync(require('path').join(require('os').tmpdir(),'gfetch.js'),"const of=global.fetch;global.fetch=(u,o)=>of(String(u).replace('https://places.googleapis.com','http://localhost:4590'),o);");
-const sv=spawn('node',['-r',require('path').join(require('os').tmpdir(),'gfetch.js'),'server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4584',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200',GOOGLE_MAPS_KEY:'TESTKEY123'}});
+const sv=spawn('node',['-r',require('path').join(require('os').tmpdir(),'gfetch.js'),'server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4584',DATA_DIR:D,INVITE_ONLY:'0',VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200',GOOGLE_MAPS_KEY:'TESTKEY123'}});
 let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4584';
 const post=(p,b,ck)=>fetch(B+p,{method:'POST',headers:{'content-type':'application/json',cookie:ck||''},body:JSON.stringify(b)}).then(async r=>({s:r.status,j:await r.json()}));
 setTimeout(async()=>{try{

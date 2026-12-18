@@ -1,6 +1,6 @@
 const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path'),crypto=require('crypto');
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'t'));
-const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4583',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4583',DATA_DIR:D,INVITE_ONLY:'0',VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
 let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};
 const B='http://localhost:4583';
 setTimeout(async()=>{try{

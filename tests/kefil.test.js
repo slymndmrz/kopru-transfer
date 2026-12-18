@@ -1,0 +1,48 @@
+const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
+const D=fs.mkdtempSync(path.join(os.tmpdir(),'kf'));
+const sv=spawn('node',['server.js'],{cwd:path.join(__dirname,'..'),env:{...process.env,PORT:'4593',DATA_DIR:D,SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567'}});
+let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4593';
+const req=(m,p,b,ck)=>fetch(B+p,{method:m,headers:{'content-type':'application/json',cookie:ck||''},body:b?JSON.stringify(b):undefined}).then(async r=>({s:r.status,j:await r.json().catch(()=>({})),c:(r.headers.get('set-cookie')||'').split(';')[0]}));
+const reg=async(n,ph,pl,dv,du)=>(await req('POST','/api/register',{name:n,phone:ph,plaka:pl,durak:du||'',pin:'Taksi.2026a',terms:true,davet:dv})).c;
+const inv=async ck=>(await req('POST','/api/invite',{},ck)).j.codes[0].code;
+const P={lat:41.0800,lng:29.0300},on=async ck=>{await req('POST','/api/avail',{avail:true},ck);await req('POST','/api/pos',{...P,acc:10},ck);};
+const me=async ck=>(await req('GET','/api/me',null,ck)).j.me;
+setTimeout(async()=>{try{
+ const F=await reg('Kurucu Bey','05302000001','34 T 3001');t((await me(F)).verified===true,'founder auto-verified');
+ const V=await reg('Veli Yılmaz','05302000002','34 T 3002',await inv(F));t((await me(V)).verified===false,'invitee starts unverified');
+ await on(F);await on(V);
+ let r=await req('POST','/api/ilan',{semt:'Kadıköy',inf:true,sebep:'mola',...P},F);const il=r.j.mine.id;
+ r=await req('GET','/api/ilan',null,V);t(r.j.list.length===0,'unverified does not see ilan');
+ r=await req('POST','/api/ilan/'+il+'/claim',{},V);t(r.s===409||r.s===403,'unverified cannot claim');
+ const C=await reg('Can Demir','05302000003','34 T 3003',await inv(V));
+ r=await req('GET','/api/invite',null,V);const cid=r.j.people[0].id;t(r.j.canVouch===false,'unverified cannot vouch (flag)');
+ r=await req('POST','/api/kefil',{id:cid,ok:true},V);t(r.s===403,'unverified vouch refused');
+ r=await req('GET','/api/invite',null,F);const vp=r.j.people.find(x=>x.name==='Veli Yılmaz');t(vp&&vp.ok===false,'founder sees pending invitee');
+ r=await req('POST','/api/kefil',{id:vp.id,ok:true},F);t(r.s===200,'founder vouches');
+ const vm=await me(V);t(vm.verified===true&&vm.kefil==='Kurucu Bey','invitee verified with kefil name');
+ r=await req('GET','/api/ilan',null,V);t(r.j.list.some(x=>x.id===il),'verified now sees ilan');
+ r=await req('POST','/api/ilan/'+il+'/claim',{},V);t(r.s===200,'verified claims');
+ r=await req('POST','/api/kefil',{id:cid,ok:true},V);t(r.s===200,'now Veli can vouch for Can');
+ r=await req('POST','/api/kefil',{id:vp.id,ok:true},C);t(r.s===404,'cannot vouch someone you did not invite');
+ // katip durak çağrısı
+ r=await req('POST','/api/durak/found',{name:'Etiler Taksi',...P},F);
+ const code=async()=>(await req('POST','/api/durak/invite',{},F)).j.durak.invite.code;
+ const K=await reg('Katip Bey','05302000004','',await inv(F),'Etiler Taksi');
+ await req('POST','/api/durak/join',{code:await code()},K);await req('POST','/api/durak/join',{code:await code()},C);
+ await on(C);r=await req('POST','/api/durak/take',{...P,acc:10},F);t(r.s===200,'founder takes queue (head)');
+ const Dn=await reg('Deniz Ak','05302000005','34 T 3005',await inv(F));await req('POST','/api/kefil',{id:(await req('GET','/api/invite',null,F)).j.people.find(x=>x.name==='Deniz Ak').id,ok:true},F);await on(Dn);
+ // F's own open ilan is claimed; close it so F is free
+ await req('POST','/api/ilan/'+il+'/close',{},F);
+ r=await req('POST','/api/ilan',{semt:'Bebek',inf:true},K);t(r.s===200&&r.j.mine.phase==='head','katip call starts with head');const kc=r.j.mine.id;
+ r=await req('GET','/api/ilan',null,F);t(r.j.list.some(x=>x.id===kc&&x.dk==='Etiler Taksi'),'head sees durak call');
+ r=await req('GET','/api/ilan',null,C);t(!r.j.list.some(x=>x.id===kc),'other member waits during head phase');
+ r=await req('GET','/api/ilan',null,Dn);t(!r.j.list.some(x=>x.id===kc),'non-member nearby does not see');
+ console.log('waiting 31s for durak phase…');await new Promise(z=>setTimeout(z,31000));
+ r=await req('GET','/api/ilan',null,C);t(r.j.list.some(x=>x.id===kc),'after 30s all durak members see');
+ r=await req('GET','/api/ilan',null,Dn);t(!r.j.list.some(x=>x.id===kc),'still not outside durak');
+ r=await req('POST','/api/ilan/'+kc+'/widen',{},C);t(r.s===403,'only katip can widen');
+ r=await req('POST','/api/ilan/'+kc+'/widen',{},K);t(r.s===200&&r.j.mine.phase==='wide','katip widens');
+ r=await req('GET','/api/ilan',null,Dn);t(r.j.list.some(x=>x.id===kc),'nearby taxi sees after widen');
+ r=await req('POST','/api/ilan/'+kc+'/claim',{},F);t(r.s===200,'head claims');
+ r=await req('GET','/api/durak',null,F);t(!(r.j.durak&&r.j.durak.q||[]).some(e=>e.me||e.name==='Kurucu Bey'),'claimer left queue');
+}catch(e){console.log(e);bad++}sv.kill();console.log('ok',ok,'bad',bad);process.exit(0)},900);

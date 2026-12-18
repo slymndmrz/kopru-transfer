@@ -21,11 +21,11 @@ Bu metin, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun (KVKK) 10. madd
 - **İletişim:** cep telefonu numarası ve isteğe bağlı e-posta adresi.
 - **Giriş bilgisi:** seçtiğiniz şifre, tek yönlü şifrelenmiş (hash) olarak saklanır, kendisi saklanmaz.
 - **Meslek bilgisi:** taksi plakası (katipseniz plaka yerine durak adı), durak adı, kurduğunuz odanın adı.
-- **Plaka doğrulama:** yönetim ruhsatınızı (İBB karekodu veya belgenin kendisi) görerek plakanızı doğrularsa yalnızca "doğrulandı" bilgisi ve tarihi kaydedilir. Ruhsatın görüntüsü veya kopyası saklanmaz. Bu bilgi, ilanlaşan taksicilere "Plaka doğrulandı" olarak görünür.
+- **Kefil bilgisi:** sizi davet eden meslektaşınız sizi tanıdığını onaylarsa (kefil olursa), kefilin kim olduğu ve onay tarihi kaydedilir. Belge, ruhsat veya kimlik istenmez ve saklanmaz. İlanlaşan taksiciler karşı tarafın plakasının doğrulanıp doğrulanmadığını görür.
 - **Sesli mesajlar:** “Basılı tut ve konuş” düğmesine bastığınızda mikrofon yalnızca o sırada açılır. Sesiniz odadaki üyelere veya ilandaki karşı taksiciye canlı iletilir ve aynı zamanda sesli mesaj olarak kaydedilir. Sesli mesajı yalnızca o odanın üyeleri veya o ilanın iki tarafı dinleyebilir. **Sesli mesajlar 48 saat sonra otomatik silinir.**
 - **Oda mesajları:** sohbet odalarına yazdığınız mesajlar adınız ve plakanızla birlikte odadaki üyelere gösterilir. Mesajlar 48 saat sonra silinir. Bildirilen mesajlar yönetim tarafından incelenir.
 - **İlan bilgisi:** verdiğiniz ilanın semti (isteğe bağlı), zamanı, durumu ve taksiciyseniz seçtiğiniz devir sebebi (Mola / yemek, Acil ihtiyaç, Yorgunluk, Araç arızası). Devir sebebi ilanı alan taksiciye gösterilmez, yalnızca kayıtta ve yönetimde durur. Sağlık durumunuzla ilgili ayrıntı istenmez; bu alana sağlık bilgisi yazılmaz.
-- **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum iznini reddederseniz ilanlar sizde en son halkada görünür ve ilanınız konumsuz gider.
+- **Konum:** (a) Devir ilanı verdiğinizde o anki konumunuz ilana otomatik eklenir ve yalnızca ilanı alan taksiciye yol tarifi için açılır; ilan kapanınca silinir. (b) Çevrimiçiyken konumunuz yaklaşık 20 saniyede bir sunucuya iletilir; yalnızca devir ilanlarını **yakınlığa göre** (1–5 km) sıralamak için **bellekte** ve en çok 5 dakika tutulur, diske yazılmaz, geçmişi tutulmaz. Başka kullanıcıya konumunuzun koordinatı gösterilmez; yalnızca yaklaşık mesafe (ör. "≈2,3 km") görülür. Çevrimdışıyken konumunuz sunucuya gönderilmez. Konum izni vermek zorunlu değildir; kayıt ve kullanım için şart değildir. İzin vermezseniz ilanlar size mesafe gösterilmeden ve son halkada iletilir, ilanınız konumsuz gider, durak sırası alamazsınız.
 - **Durak sırası:** Bir durağa katılırsanız; durak adı, vardiyanız, sıra alma saatiniz ve sıradaki hareketleriniz (sıra aldı, yolcu aldı, itiraz, konum doğrulama) durağın diğer şoförlerine görünür. Sıra alırken, itiraz ederken ve doğrulama yaparken konumunuzun durak alanının içinde olup olmadığı kontrol edilir. Bu kontrol için konum yalnızca sunucu belleğinde en fazla 2 dakika tutulur, kaydedilmez. Durağın sabit noktası, durağı uygulamaya ekleyen şoförün durağın yanındayken bulunduğu konumdur. Duraktan ayrıldığınızda veya hesabınızı sildiğinizde sıra kaydınız silinir, durak hareket kaydında yalnızca adınız kalır.
 - **Destek ve şikâyet:** yönetime yazdığınız mesajlar.
 - **Davet bilgisi:** üyeliğiniz hangi davet koduyla açıldıysa, kodu veren üye ve tarih kaydedilir. Böylece kötüye kullanımda davet zinciri takip edilebilir. Siz de başkasını davet ederseniz kaç kişi davet ettiğiniz size gösterilir.
@@ -46,15 +46,20 @@ Belge görüntüsü, kimlik fotokopisi, yolcu adresi, tutar veya mesafe toplanma
 
 ## 5. Hukuki sebepler
 
-- Kullanım koşullarından doğan hizmetin kurulması ve yerine getirilmesi (KVKK m.5/2-c).
-- Hukuki yükümlülüğün yerine getirilmesi (KVKK m.5/2-ç), özellikle 5651 sayılı Kanun kapsamında trafik bilgisinin saklanması.
-- Uygulamanın güvenliği ve kötüye kullanımın önlenmesi gibi meşru menfaatlerimiz (KVKK m.5/2-f).
+Kişisel verileriniz açık rızanıza dayanılarak işlenmez. Her işleme aşağıdaki hukuki sebeplerden birine dayanır; bu yüzden sizden ayrıca açık rıza istenmez.
+
+- **Sözleşmenin kurulması ve ifası (m.5/2-c):** ad, soyad, telefon, plaka, durak, şifre, davet ve kefil bilgisi; ilan bilgisi, ilan konumu, yakınlık konumu, durak sırası ve konum kontrolü (ilanın yakındaki taksicilere ulaşması ve durak sırasının işlemesi hizmetin kendisidir); oda mesajları, sesli mesajlar ve destek mesajları.
+- **Hayatın ve beden bütünlüğünün korunması (m.5/2-b):** ACİL düğmesine bastığınızda yönetime giden konum ve iletişim bilgisi.
+- **Hukuki yükümlülük (m.5/2-ç):** 5651 sayılı Kanun kapsamındaki trafik kaydı.
+- **Meşru menfaat (m.5/2-f):** güvenlik kayıtları, kötüye kullanımın önlenmesi ve şikâyetlerin incelenmesi.
+
+Konum verisi, telefonunuzun konum izni açıksa işlenir. İzni istediğiniz an telefon ayarlarından kapatabilirsiniz.
 
 ## 6. Verilerin aktarıldığı taraflar
 
 - **İlanını kabul ettiğiniz taksici veya ilanınızı kabul eden taksici:** ad, soyad, plaka, durak, telefon numarası ve (ilan veren eklediyse) ilan konumu. İlan kapanınca bu bilgilere erişim sona erer.
 - **Diğer üyeler:** ilan açıkken ilan sahibinin adı, plakası, plakasının doğrulanıp doğrulanmadığı, durağı ve ilanın semti panoda görünür. Telefon numarası görünmez.
-- **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9'da öngörülen uygun güvenceler çerçevesinde yapılır.
+- **Barındırma ve altyapı hizmeti sağlayıcımız:** {{BARINDIRMA}}. Sunucular {{BARINDIRMA_ULKE}} içinde bulunur. Barındırma yurt dışındaysa aktarım, KVKK m.9 uyarınca Kişisel Verileri Koruma Kurulu'nun ilan ettiği standart sözleşme imzalanarak ve Kurul'a bildirilerek yapılır.
 - **Adres önerisi (Google LLC, ABD):** "Semt veya yer" kutusuna yazdığınız metin, size yer önerisi göstermek için sunucumuz üzerinden Google Places hizmetine gönderilir. Bu sırada adınız, telefonunuz, konumunuz veya hesap bilgileriniz gönderilmez. Kutuya yolcuya ait bilgi yazmayın. Bu aktarım KVKK m.9'da öngörülen güvenceler çerçevesinde yapılır.
 - **Yetkili kamu kurumları:** mevzuatın gerektirdiği hallerde, talep üzerine.
 

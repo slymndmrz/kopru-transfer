@@ -1,6 +1,6 @@
 const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'dk'));
-const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4585',DATA_DIR:D,INVITE_ONLY:'0',SIGNUP_PER_DAY:'200'}});
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4585',DATA_DIR:D,INVITE_ONLY:'0',VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200'}});
 let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4585';
 const req=(m,p,b,ck)=>fetch(B+p,{method:m,headers:{'content-type':'application/json',cookie:ck||''},body:b?JSON.stringify(b):undefined}).then(async r=>({s:r.status,j:await r.json().catch(()=>({}))}));
 const reg=async(n,ph,pl)=>{const r=await fetch(B+'/api/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({name:n,phone:ph,plaka:pl,durak:'Kozyatağı',pin:'Taksi.2026a',ack:true,terms:true,loc:true})});return (r.headers.get('set-cookie')||'').split(';')[0];};

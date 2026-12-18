@@ -1,6 +1,6 @@
 const {spawn}=require('child_process');const fs=require('fs'),os=require('os'),path=require('path');
 const D=fs.mkdtempSync(path.join(os.tmpdir(),'kt'));
-const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4588',DATA_DIR:D,SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567',IDLE_MIN:'0.02',BACKUP_PASS:'cokgizli-sifre-123',BACKUP_EMAIL:'yedek@ornek.com'}});
+const sv=spawn('node',['server.js'],{cwd:require('path').join(__dirname,'..'),env:{...process.env,PORT:'4588',DATA_DIR:D,VERIFY_REQUIRED:'0',SIGNUP_PER_DAY:'200',ADMIN_PASS:'adm1234567',IDLE_MIN:'0.02',BACKUP_PASS:'cokgizli-sifre-123',BACKUP_EMAIL:'yedek@ornek.com'}});
 let log='';sv.stdout.on('data',d=>log+=d);
 let ok=0,bad=0;const t=(c,m)=>{c?ok++:bad++;console.log((c?'ok ':'BAD ')+m)};const B='http://localhost:4588';
 const req=(m,p,b,ck,h)=>fetch(B+p,{method:m,headers:Object.assign({'content-type':'application/json',cookie:ck||''},h||{}),body:b?JSON.stringify(b):undefined}).then(async r=>({s:r.status,j:await r.json().catch(()=>({})),c:(r.headers.get('set-cookie')||'').split(';')[0]}));

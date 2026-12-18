@@ -389,3 +389,12 @@ input.fld.dkin{font-size:24px;letter-spacing:.3em;text-align:center;font-weight:
 .ycin .plate.big{font-size:30px;padding:8px 16px}
 .ycin ul{text-align:left;margin:6px 0 10px;padding-left:20px;font-size:15px;line-height:1.5;color:#344054}
 .ycin .btn{width:100%}
+
+/* Kefil, katip çağrısı, sade onay */
+.vfwarn{margin:4px 0 0;padding:9px 11px;border-radius:12px;background:#fff7e6;border:1px solid #f5d08a;color:#7a4a00;font-size:13px;line-height:1.4}
+.cnote{margin:2px 0 0;font-size:12.5px;color:#667085}
+.kfl{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff}
+.kfr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid #eef0f3}
+.kfr small{display:block;color:#667085}
+.kfb{display:flex;gap:6px;align-items:center}
+.kwv span{flex:1}

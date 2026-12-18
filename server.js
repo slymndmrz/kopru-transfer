@@ -19,9 +19,9 @@ const PANO = true; // Yalnızca devir panosu: yolcu eşleştirme, çağrı dağ�
 const BRAND = { name: process.env.APP_NAME || 'Taksi Transfer', short: process.env.APP_SHORT || (process.env.APP_NAME || 'Taksi').split(' ')[0], pri: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_PRI || '') ? process.env.BRAND_PRI : '', acc: /^#[0-9a-fA-F]{6}$/.test(process.env.BRAND_ACC || '') ? process.env.BRAND_ACC : '', slogan: process.env.APP_SLOGAN || '' };
 const BRAND_DIR = path.join(DATA, 'brand');
 const brandSub = t => t.replace(/Taksi Transfer/g, BRAND.name);
-const LEGAL_V = '2026-12-18.2';
+const LEGAL_V = '2026-12-18.3';
 const LEGAL_VARS = { ADI: BRAND.name, SURUM: LEGAL_V, SORUMLU: process.env.CONTROLLER_NAME || '[VERİ SORUMLUSU ADI SOYADI]', ADRES: process.env.CONTROLLER_ADDR || '[ADRES]', EPOSTA: process.env.CONTROLLER_EMAIL || '[E-POSTA]', TEL: process.env.SUPPORT_PHONE || '', DESTEK: process.env.SUPPORT_EMAIL || process.env.CONTROLLER_EMAIL || '[DESTEK E-POSTASI]', BARINDIRMA: process.env.HOST_NAME || '[BARINDIRMA SAĞLAYICISI]', BARINDIRMA_ULKE: process.env.HOST_COUNTRY || '[ÜLKE]' };
-const LEGAL = { aydinlatma: 'Aydınlatma Metni', 'acik-riza': 'Açık Rıza Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
+const LEGAL = { aydinlatma: 'Aydınlatma Metni', kullanim: 'Kullanım Koşulları', gizlilik: 'Gizlilik Politikası', 'hesap-silme': 'Hesap ve Veri Silme', kunye: 'Künye' };
 const escH = x => String(x).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function inline(t) { return escH(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[([^\]]+)\]\((\/[a-z-]+)\)/g, '<a href="$2">$1</a>'); }
 function mdHtml(md) {
@@ -106,7 +106,7 @@ setInterval(() => { for (const k in rates) if (rates[k].t < now()) delete rates[
 function ip(req) { const x = String(req.headers['x-forwarded-for'] || '').split(',').map(v => v.trim()).filter(Boolean); return x.length ? x[x.length - 1] : String(req.socket.remoteAddress || ''); }
 
 function pubUser(u) {
-  return { id: u.id, role: u.role, name: u.name, plaka: u.plaka, durak: u.durak, status: u.status, avail: !!u.avail, verified: !!u.verified, supUnread: ((db.support[u.id] || {}).u) || 0, needConsent: needConsent(u), mk: !!(u.legal && u.legal.mk) };
+  return { id: u.id, role: u.role, name: u.name, plaka: u.plaka, durak: u.durak, status: u.status, avail: !!u.avail, verified: !!u.verified, supUnread: ((db.support[u.id] || {}).u) || 0, needConsent: needConsent(u), kefil: u.kefil ? ((db.users[u.kefil] || {}).name || '') : '' };
 }
 
 // ---------- SSE ----------
@@ -129,6 +129,11 @@ const isAdmin = req => safeEq(req.headers['x-admin'] || '', ADMIN);
 // 2 saat boyunca uygulamada hiçbir işlem yapmayan çevrimiçi kullanıcı çevrimdışı olur; isterse tek dokunuşla tekrar çevrimiçi olur.
 const IDLE_MS = (+process.env.IDLE_MIN || 120) * 60000;
 setInterval(() => { const t = now(); let ch = false; for (const u of Object.values(db.users)) { if (!u.avail) continue; const last = u.lastAct || u.created || 0; if (t - last > IDLE_MS) { u.avail = false; delete upos[u.id]; ch = true; send(u.id, 'pano', { kind: 'autooff' }); } } if (ch) save(); }, 60000).unref();
+// ---------- Kefil (plaka doğrulama) ----------
+// Yeni taksiciyi davet eden meslektaşı "tanıyorum, taksicidir" diye onaylar. Belge görülmez ve saklanmaz; yalnızca kefilin kim olduğu ve tarihi tutulur.
+// Doğrulanmamış taksici devir ilanı göremez ve alamaz; ilan verebilir, odaları ve durağı kullanabilir. VERIFY_REQUIRED=0 bu şartı kapatır.
+const VERIFY_REQUIRED = process.env.VERIFY_REQUIRED !== '0';
+const canTake = u => !!(u && u.plaka && (!VERIFY_REQUIRED || u.verified));
 // ---------- Davet ----------
 const INVITE_ONLY = process.env.INVITE_ONLY !== '0';
 const INV_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -365,9 +370,7 @@ async function api(req, res, p, url) {
       if (name.split(/\s+/).length < 2 || name.length < 5) return J(res, 400, { error: 'Ad ve soyadınızı girin.' });
       if (!pl && String(b.plaka || '').trim()) return J(res, 400, { error: 'Plakayı 34 T 1234 biçiminde girin. Katipseniz “Katibim”i seçin.' });
       if (!pl && !clean(b.durak, 40)) return J(res, 400, { error: 'Katipler için durak veya semt adı zorunludur (örn. Sultanahmet).' });
-      if (!b.ack) return J(res, 400, { error: 'Aydınlatma Metni’ni okuduğunuzu işaretleyin.' });
       if (!b.terms) return J(res, 400, { error: 'Kullanım Koşulları ve Gizlilik Politikası’nı kabul etmeniz gerekir.' });
-      if (!b.loc) return J(res, 400, { error: 'Konum bilginizin devir ilanlarını yakınlığa göre iletmek için işlenmesine açık rıza vermeniz gerekir.' });
       {
         if (!pwOk(b.pin)) return J(res, 400, { error: PW_MSG });
         const em = clean(b.email, 80); if (em && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) return J(res, 400, { error: 'E-posta geçersiz. İsteğe bağlı, boş bırakabilirsiniz.' });
@@ -375,8 +378,12 @@ async function api(req, res, p, url) {
         // Davetle üyelik (Zello gibi): belge veya kimlik istenmez, bir üyenin davet kodu gerekir. İlk üye (kurucu) davetsiz girer.
         let inv = null; const anyUser = Object.keys(db.users).length > 0;
         if (INVITE_ONLY && anyUser) { const dc = String(b.davet || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); inv = (db.invites || {})[dc]; if (!inv || inv.used || inv.exp < now()) return J(res, 400, { error: dc ? 'Davet kodu geçersiz veya süresi dolmuş. Sizi davet edenden yeni kod isteyin.' : 'Taksi Transfer’e davetle üye olunur. Davet kodunuzu yazın.' }); }
-        const nu = { id: rid(6), role: 'T', phone, name, plaka: pl || '', durak: clean(b.durak, 40), email: em, pin: hashCode(phone, b.pin), status: 'approved', avail: false, created: now(), legal: { v: LEGAL_V, ts: now(), mk: !!b.marketing, ip: ip(req) } };
-        if (inv) { inv.used = nu.id; inv.usedAt = now(); nu.invitedBy = inv.by; } db.users[nu.id] = nu; save(); return finishLogin(req, res, nu);
+        const nu = { id: rid(6), role: 'T', phone, name, plaka: pl || '', durak: clean(b.durak, 40), email: em, pin: hashCode(phone, b.pin), status: 'approved', avail: false, created: now(), legal: { v: LEGAL_V, ts: now(), ip: ip(req) } };
+        if (!anyUser && pl) nu.verified = now(); // kurucu
+        if (inv) { inv.used = nu.id; inv.usedAt = now(); nu.invitedBy = inv.by; }
+        db.users[nu.id] = nu; save();
+        if (inv && inv.by !== 'admin' && pl) send(inv.by, 'info', { text: nu.name + ' (' + pl + ') davetinizle katıldı. Davet et ekranından kefil olun.' });
+        return finishLogin(req, res, nu);
       }
     }
     // giriş: telefon ve şifre. Yeni giriş eski cihazın oturumunu kapatır.
@@ -392,10 +399,9 @@ async function api(req, res, p, url) {
   if (M === 'POST' && p !== '/api/pos') U.lastAct = now();
   if (M === 'GET' && p === '/api/me') return J(res, 200, meOut(U));
   if (M === 'POST' && p === '/api/logout') { delete db.sessions[cookies(req).sid]; save(); return J(res, 200, { ok: 1 }, { 'set-cookie': 'sid=; Path=/; Max-Age=0' }); }
-  if (M === 'POST' && (p === '/api/consent' || p === '/api/marketing' || p === '/api/account/delete')) {
+  if (M === 'POST' && (p === '/api/consent' || p === '/api/account/delete')) {
     const bb = JSON.parse((await body(req, 5000)).toString() || '{}');
-    if (p === '/api/consent') { if (!bb.ack || !bb.terms) return J(res, 400, { error: 'Metinleri okuduğunuzu ve koşulları kabul ettiğinizi işaretleyin.' }); U.legal = { v: LEGAL_V, ts: now(), mk: !!bb.marketing, ip: ip(req) }; save(); return J(res, 200, meOut(U)); }
-    if (p === '/api/marketing') { U.legal = Object.assign({ v: LEGAL_V, ts: now() }, U.legal || {}, { mk: !!bb.on, mkTs: now() }); save(); return J(res, 200, meOut(U)); }
+    if (p === '/api/consent') { if (!bb.terms) return J(res, 400, { error: 'Kullanım Koşulları’nı kabul etmeniz gerekir.' }); U.legal = { v: LEGAL_V, ts: now(), ip: ip(req) }; save(); return J(res, 200, meOut(U)); }
     if (!bb.confirm) return J(res, 400, { error: 'Onay gerekli.' });
     for (const k in db.sessions) if (db.sessions[k].uid === U.id) delete db.sessions[k];
     for (const r of db.reports) if (r.uid === U.id) { r.name = 'Silinen kullanıcı'; r.phone = ''; }
@@ -434,8 +440,18 @@ async function api(req, res, p, url) {
   }
   if (p === '/api/invite') {
     db.invites = db.invites || {}; const mine = () => Object.entries(db.invites).filter(([c, v]) => v.by === U.id && !v.used && v.exp > now()).map(([c, v]) => ({ code: c, exp: v.exp })), n = Object.values(db.users).filter(x => x.invitedBy === U.id).length;
-    if (M === 'GET') return J(res, 200, { codes: mine(), invited: n });
+    const people = () => Object.values(db.users).filter(x => x.invitedBy === U.id).sort((a, b) => b.created - a.created).slice(0, 30).map(x => ({ id: x.id, name: x.name, plaka: x.plaka || '', ok: !!x.verified, red: !!x.kefilRed }));
+    if (M === 'GET') return J(res, 200, { codes: mine(), invited: n, people: people(), canVouch: !!U.verified });
     if (M === 'POST') { if (mine().length >= 5) return J(res, 409, { error: 'En fazla 5 açık davet kodunuz olabilir. Kullanılmayanlar 7 günde kendiliğinden düşer.' }); if (limited('iv' + U.id, 10, 864e5)) return J(res, 429, { error: 'Bugün çok fazla davet oluşturuldu.' }); invNew(U.id, 7); invPrune(); save(); return J(res, 200, { codes: mine(), invited: n }); }
+  }
+  if (M === 'POST' && p === '/api/kefil') {
+    const kb = JSON.parse((await body(req, 2000)).toString() || '{}'), x = db.users[kb.id];
+    if (!x || x.invitedBy !== U.id) return J(res, 404, { error: 'Bu kişiyi siz davet etmediniz.' });
+    if (!U.verified) return J(res, 403, { error: 'Kefil olabilmek için önce sizin plakanızın doğrulanmış olması gerekir.' });
+    if (!x.plaka) return J(res, 400, { error: 'Katipler için kefil gerekmez.' });
+    if (kb.ok) { x.verified = now(); x.kefil = U.id; delete x.kefilRed; send(x.id, 'info', { text: U.name + ' size kefil oldu. Artık devir ilanı alabilirsiniz.', me: 1 }); }
+    else { delete x.verified; delete x.kefil; x.kefilRed = now(); }
+    save(); return J(res, 200, { ok: 1 });
   }
   if (M === 'POST' && p === '/api/ping') { return J(res, 200, { ok: 1 }); }
   if ((p === '/api/durak' || p.startsWith('/api/durak/'))) return await durakApi(req, res, p, M, U);
@@ -462,7 +478,7 @@ async function api(req, res, p, url) {
 async function admin(req, res, p, M) {
   const B = M === 'POST' ? JSON.parse((await body(req, 20000)).toString() || '{}') : {};
   if (M === 'GET' && p === '/api/admin/state') {
-    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, created: u.created, verified: u.verified || 0, invitedBy: u.invitedBy ? ((db.users[u.invitedBy] || {}).name || 'Yönetim') : '', online: !!(clients.get(u.id) && clients.get(u.id).size) }));
+    const users = Object.values(db.users).map(u => ({ id: u.id, role: u.role, name: u.name, phone: u.phone, plaka: u.plaka, durak: u.durak, status: u.status, created: u.created, verified: u.verified || 0, kefil: u.kefil ? ((db.users[u.kefil] || {}).name || '') : '', invitedBy: u.invitedBy ? ((db.users[u.invitedBy] || {}).name || 'Yönetim') : '', online: !!(clients.get(u.id) && clients.get(u.id).size) }));
     const threads = Object.keys(db.support).filter(id => db.users[id] && db.support[id].m.length).map(id => { const th = db.support[id], l = th.m[th.m.length - 1]; return { id, name: db.users[id].name, phone: db.users[id].phone, last: l.t, lastFrom: l.f, ts: l.ts, unread: th.a }; }).sort((a, b) => b.ts - a.ts);
     return J(res, 200, { users, reports: db.reports.slice(0, 60), settings: db.settings, threads, sos: db.sos.slice(0, 30), pano: PANO, roomrep: db.roomrep.slice(-30).reverse(), duraks: PANO ? Object.values(dkDb()).map(st => ({ id: st.id, name: st.name, radius: st.radius, founder: st.founder, lastLog: (st.log[0] || {}).ts || st.ts, q: st.q.map(e => ({ uid: e.uid, name: dkName(e.uid), plaka: dkPl(e.uid), ts: e.ts, out: !!e.out, obj: e.obj.length })), members: dkMembers(st).map(k => ({ uid: k, name: dkName(k), plaka: (db.users[k] || {}).plaka || '', role: db.dmem[k].role })) })) : [], invites: PANO ? Object.entries(db.invites || {}).sort((a, b) => b[1].at - a[1].at).slice(0, 40).map(([c, v]) => ({ code: c, by: v.by === 'admin' ? 'Yönetim' : dkName(v.by), at: v.at, exp: v.exp, used: v.used ? dkName(v.used) : '' })) : [], backup: { last: db.lastBackupMail || 0, ready: !!(process.env.BACKUP_PASS && (process.env.BACKUP_EMAIL || process.env.CONTROLLER_EMAIL)) }, ilanSon: PANO ? db.ilan.slice(-60).reverse().map(i => { const u = db.users[i.uid] || {}; return { id: i.id, ts: i.ts, name: u.name || 'Silinen', plaka: u.plaka || '', katip: !u.plaka, semt: i.semt, sebep: i.sebep ? SEBEP[i.sebep] : '', status: i.status }; }) : [], roomsAll: PANO ? roomList().map(r => ({ id: r.id, name: r.name, def: !!r.def, base: !!r.base, act: Math.max(r.ts || 0, r.act || 0), n: (db.rooms[r.id] || []).length, members: ((db.roomMem || {})[r.id] || []).length })) : [], ilan: db.ilan.slice(-40).reverse().map(i => ({ id: i.id, ts: i.ts, by: (db.users[i.uid] || {}).name, b: (db.users[i.b] || {}).name, semt: i.semt, status: i.status })) });
   }
@@ -595,20 +611,33 @@ async function roomApi(req, res, p, M, U) {
 const RING_MS = 20000, WAVES = [[0, 1], [5000, 2], [9000, 3], [13000, 4], [17000, 5]], POS_FRESH = 5 * 60000, upos = {}; // upos: yalnızca bellekte, diske yazılmaz
 const ILAN_TTL = RING_MS;
 function kmBetween(a, b) { const R = 6371, r = x => x * Math.PI / 180, dl = r(b.lat - a.lat), dn = r(b.lng - a.lng), h = Math.sin(dl / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
-function radiusNow(i) { const e = now() - i.ts; let r = 1; for (const [t, k] of WAVES) if (e >= t) r = k; return r; }
+function radiusSince(t0) { const e = now() - t0; let r = 1; for (const [t, k] of WAVES) if (e >= t) r = k; return r; }
+const radiusNow = i => radiusSince(i.ts);
+// Katip durak çağrısı: önce durak sırasında kafadaki taksiye (30 sn), sonra durağın bütün taksicilerine; katip isterse yakındaki taksicilere de açar.
+const KATIP_HEAD_MS = 30000, KATIP_MS = 120000;
+const ttlOf = i => i.dk ? KATIP_MS : RING_MS;
+const dkMemberOf = (i, uid) => !!(i.dk && db.dmem && db.dmem[uid] && db.dmem[uid].sid === i.dk);
+function dkPhase(i) { if (!i.dk) return ''; if (i.wideAt) return 'wide'; return (now() - i.ts < KATIP_HEAD_MS && i.head && db.users[i.head]) ? 'head' : 'durak'; }
 function distTo(i, uid) { const p = upos[uid]; return i.lat && p && now() - p.ts < POS_FRESH ? kmBetween({ lat: i.lat, lng: i.lng }, p) : null; }
 function tierFor(i, uid) { if (!i.lat) return 1; const d = distTo(i, uid); if (d === null) return 5; return d > 5 ? 99 : Math.max(1, Math.ceil(d)); }
 const CLAIM_FIRST = process.env.APP_CLAIM !== 'ilgi'; // pano: 10 dk, ilk kapan alır (APP_CLAIM=ilgi ile çoklu ilgi)
-const ilanAlive = i => i.status === 'open' && now() - i.ts < RING_MS;
+const ilanAlive = i => i.status === 'open' && now() - i.ts < ttlOf(i);
 // Katiplerin aracı yoktur: ilan verir (iş paslar) ama ilan almaz.
-const ilanVisible = (i, uid) => ilanAlive(i) && !!(db.users[uid] && db.users[uid].plaka) && tierFor(i, uid) <= radiusNow(i);
+function ilanVisible(i, uid) {
+  if (!ilanAlive(i) || !canTake(db.users[uid])) return false;
+  if (i.dk) { if (dkMemberOf(i, uid)) return dkPhase(i) === 'head' ? uid === i.head : true; return !!i.wideAt && tierFor(i, uid) <= radiusSince(i.wideAt); }
+  return tierFor(i, uid) <= radiusNow(i);
+}
+// İlanı yeni görebilir hâle gelenlere zil çaldırır (aynı kişiye bir kez).
+const seenBy = new Map();
+function pulse(i) { if (!ilanAlive(i)) return; const seen = seenBy.get(i.id) || new Set(); seenBy.set(i.id, seen); for (const [uid] of clients) { if (uid === i.uid || seen.has(uid)) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !(u.avail || dkMemberOf(i, uid))) continue; if (ilanVisible(i, uid)) { seen.add(uid); send(uid, 'pano', { kind: 'new', semt: i.semt, durak: !!i.dk }); } } }
 const ilanLive = i => ilanAlive(i) || (i.status === 'claimed' && now() - i.ts < 60 * 60000);
 const MSGS = [];
 function broadcastPano(except, data) { for (const [uid] of clients) { const u = db.users[uid]; if (u && u.status === 'approved' && uid !== except) send(uid, 'pano', data); } }
 function ilanView(i, uid) {
   const po = db.users[i.uid] || {}, mine = i.uid === uid, ok = !mine && (i.ilgi || []).includes(uid);
   const dk = !mine && !ok ? distTo(i, uid) : null;
-  const o = { id: i.id, semt: i.semt, ts: i.ts, left: Math.max(0, RING_MS - (now() - i.ts)), km: dk === null ? null : Math.round(dk * 10) / 10, status: i.status, mine, ilgilendi: ok, by: { name: po.name, plaka: po.plaka, durak: po.durak, ok: !!po.verified }, hasPin: !!(i.lat && i.lng) };
+  const o = { id: i.id, semt: i.semt, ts: i.ts, tot: ttlOf(i) / 1000, dk: i.dk ? ((db.duraks || {})[i.dk] || {}).name || 'Durak' : '', phase: dkPhase(i), left: Math.max(0, ttlOf(i) - (now() - i.ts)), km: dk === null ? null : Math.round(dk * 10) / 10, status: i.status, mine, ilgilendi: ok, by: { name: po.name, plaka: po.plaka, durak: po.durak, ok: !!po.verified }, hasPin: !!(i.lat && i.lng) };
   if (mine) { o.ilgi = (i.ilgi || []).map(id => db.users[id]).filter(Boolean).map(u => ({ name: u.name, plaka: u.plaka, phone: u.phone, durak: u.durak || '', ok: !!u.verified })); if (i.sebep) o.sebep = i.sebep; } // sebep yalnızca ilan sahibine
   if (ok) { o.other = { name: po.name, plaka: po.plaka, phone: po.phone, ok: !!po.verified }; if (i.lat && i.lng) o.pin = { lat: i.lat, lng: i.lng }; }
   return o;
@@ -617,7 +646,7 @@ async function ilanApi(req, res, p, M, U) {
   if (U.status !== 'approved') return J(res, 403, { error: 'Hesabınız henüz onaylanmadı.' });
   const mine = () => db.ilan.find(i => i.uid === U.id && ilanLive(i));
   if (M === 'GET' && p === '/api/ilan') {
-    const list = db.ilan.filter(i => ((U.avail && ilanVisible(i, U.id)) || (i.status === 'claimed' && (i.ilgi || []).includes(U.id) && ilanLive(i))) && i.uid !== U.id).sort((a, b) => b.ts - a.ts).slice(0, 50).map(i => ilanView(i, U.id));
+    const list = db.ilan.filter(i => (((U.avail || dkMemberOf(i, U.id)) && ilanVisible(i, U.id)) || (i.status === 'claimed' && (i.ilgi || []).includes(U.id) && ilanLive(i))) && i.uid !== U.id).sort((a, b) => b.ts - a.ts).slice(0, 50).map(i => ilanView(i, U.id));
     const m = mine(); return J(res, 200, { list, mine: m ? ilanView(m, U.id) : null, ttl: ILAN_TTL });
   }
   const vo = p.match(/^\/api\/ilan\/([a-f0-9]+)\/voice$/);
@@ -644,16 +673,18 @@ async function ilanApi(req, res, p, M, U) {
     if (limited('il' + U.id, 8, 3600000)) return J(res, 429, { error: 'Saatte en fazla 8 ilan verebilirsiniz.' });
     if (mine()) return J(res, 409, { error: 'Açık bir ilanınız var. Önce onu kapatın.' });
     const semt = clean(bb.semt, 40); // isteğe bağlı: adressiz çağrı olabilir
-    if (!U.avail) return J(res, 409, { error: 'Önce çevrimiçi olun.' });
-    if (bb.inf !== true) return J(res, 400, { error: 'Yolcuyu bilgilendirdiğinizi onaylayın.' });
+    const kst = U.plaka ? null : dkOf(U.id);
+    if (!U.plaka && !kst) return J(res, 400, { error: 'Durak çağrısı göndermek için önce durağınıza katılın (Durak sekmesi).' });
+    if (U.plaka && !U.avail) return J(res, 409, { error: 'Önce çevrimiçi olun.' });
+    if (U.plaka && bb.inf !== true) return J(res, 400, { error: 'Yolcuyu bilgilendirdiğinizi onaylayın.' });
     const sebep = SEBEP[bb.sebep] ? bb.sebep : null;
     if (U.plaka && !sebep) return J(res, 400, { error: 'Devir sebebini seçin.' });
     const lat = +bb.lat, lng = +bb.lng, ok = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat || lng);
     const i = { id: rid(5), uid: U.id, semt, sebep, lat: ok ? lat : null, lng: ok ? lng : null, ts: now(), status: 'open', ilgi: [] };
+    if (kst) { i.dk = kst.id; const hd = kst.q.find(e => !e.out && canTake(db.users[e.uid])); i.head = hd ? hd.uid : null; if (!i.lat && isFinite(kst.lat)) { i.lat = kst.lat; i.lng = kst.lng; } }
     db.ilan.push(i); if (db.ilan.length > 300) db.ilan = db.ilan.slice(-300); save();
-    const notify = k => { if (!ilanAlive(i)) return; for (const [uid] of clients) { if (uid === i.uid) continue; const u = db.users[uid]; if (!u || u.status !== 'approved' || !u.avail || !u.plaka) continue; const tr = tierFor(i, uid); if (k === 1 ? tr <= 1 : tr === k) send(uid, 'pano', { kind: 'new', semt: i.semt }); } };
-    WAVES.forEach(([t, k]) => t === 0 ? notify(k) : setTimeout(() => notify(k), t));
-    setTimeout(() => { if (i.status === 'open') { i.status = 'expired'; i.lat = null; i.lng = null; save(); send(i.uid, 'pano', { kind: 'expired' }); broadcastPano(i.uid, { kind: 'gone', id: i.id }); } }, RING_MS + 300);
+    if (i.dk) { pulse(i); setTimeout(() => pulse(i), KATIP_HEAD_MS + 50); } else WAVES.forEach(([t]) => t === 0 ? pulse(i) : setTimeout(() => pulse(i), t + 20));
+    setTimeout(() => { if (i.status === 'open') { i.status = 'expired'; i.lat = null; i.lng = null; save(); send(i.uid, 'pano', { kind: 'expired' }); broadcastPano(i.uid, { kind: 'gone', id: i.id }); } }, ttlOf(i) + 300);
     return J(res, 200, { mine: ilanView(i, U.id) });
   }
   if (M === 'POST' && (p === '/api/places/ac' || p === '/api/places/pick')) {
@@ -682,18 +713,20 @@ async function ilanApi(req, res, p, M, U) {
       to.forEach(id => send(id, 'pano', { kind: 'msg', id: x.id, from: U.name, text: tx, ts: c.ts })); return J(res, 200, { ok: 1, ts: c.ts });
     }
   }
-  const m = p.match(/^\/api\/ilan\/([a-f0-9]+)\/(claim|close)$/); const i = m && db.ilan.find(x => x.id === m[1]);
+  const m = p.match(/^\/api\/ilan\/([a-f0-9]+)\/(claim|close|widen)$/); const i = m && db.ilan.find(x => x.id === m[1]);
   if (M === 'POST' && i) {
     if (m[2] === 'claim') {
       if (i.uid === U.id) return J(res, 400, { error: 'Kendi ilanınızı kabul edemezsiniz.' });
       if (!U.plaka) return J(res, 403, { error: 'Katipler ilan alamaz, yalnızca ilan verebilir.' });
-      if (!U.avail) return J(res, 409, { error: 'Çevrimdışısınız.' });
+      if (!U.avail && !dkMemberOf(i, U.id)) return J(res, 409, { error: 'Çevrimdışısınız.' });
+      if (!canTake(U)) return J(res, 403, { error: 'Plakanız henüz doğrulanmadı. Sizi davet eden meslektaşınız kefil olunca ilan alabilirsiniz.' });
       if (!ilanVisible(i, U.id)) return J(res, 409, { error: i.status === 'claimed' ? 'Başkası aldı.' : 'İlan artık açık değil.' });
       if (limited('ig' + U.id, 40, 3600000)) return J(res, 429, { error: 'Çok fazla deneme.' });
-      i.ilgi = i.ilgi || []; if (!i.ilgi.includes(U.id)) { i.ilgi.push(U.id); if (CLAIM_FIRST) { i.status = 'claimed'; broadcastPano(U.id, { kind: 'gone', id: i.id }); } save(); send(i.uid, 'pano', { kind: CLAIM_FIRST ? 'alindi' : 'ilgi', by: U.name }); }
+      i.ilgi = i.ilgi || []; if (!i.ilgi.includes(U.id)) { i.ilgi.push(U.id); if (CLAIM_FIRST) { i.status = 'claimed'; broadcastPano(U.id, { kind: 'gone', id: i.id }); } if (i.dk && db.duraks && db.duraks[i.dk] && db.duraks[i.dk].q.some(e => e.uid === U.id)) dkRemove(db.duraks[i.dk], U.id, 'durak çağrısını aldı'); save(); send(i.uid, 'pano', { kind: CLAIM_FIRST ? 'alindi' : 'ilgi', by: U.name }); }
       return J(res, 200, { ilan: ilanView(i, U.id) });
     }
     if (i.uid !== U.id) return J(res, 403, { error: 'Yetkiniz yok.' });
+    if (m[2] === 'widen') { if (!i.dk || !ilanAlive(i)) return J(res, 409, { error: 'Bu çağrı genişletilemez.' }); if (!i.wideAt) { i.wideAt = now(); save(); WAVES.forEach(([t]) => setTimeout(() => pulse(i), t + 20)); } return J(res, 200, { mine: ilanView(i, U.id) }); }
     const was = i.status; i.status = 'closed'; i.closeAt = now(); i.lat = null; i.lng = null; save();
     if (was === 'open') broadcastPano(U.id, { kind: 'gone', id: i.id });
     else if (was === 'claimed') (i.ilgi || []).forEach(id => send(id, 'pano', { kind: 'closed' }));

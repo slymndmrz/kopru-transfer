@@ -10,6 +10,10 @@ Uygulama yolcu taşımaz, yolcudan çağrı almaz, ücret toplamaz. Yolcu uygula
 
 Bağımlılık yoktur. Node 18 veya üstü yeter.
 
+## Sunucuya kurulum
+
+Önerilen: Türkiye'de bir sunucu (veri yurt dışına çıkmaz). Adım adım rehber: [deploy/TURKIYE-SUNUCU.md](deploy/TURKIYE-SUNUCU.md). `render.yaml` Render için alternatif olarak duruyor.
+
 ## Bilgisayarda deneme
 
     ADMIN_PASS=guclu-bir-sifre node server.js
@@ -45,17 +49,19 @@ Her test kendi geçici sunucusunu ve veri klasörünü açar.
 ## Önemli kurallar (kodda uygulananlar)
 
 - **Davetle üyelik.** Ruhsat, kimlik veya belge yüklenmez. Davet kodu 7 gün geçerli, tek kullanımlıktır.
-- **Plaka doğrulama.** Yönetici taksicinin İBB çalışma ruhsatını (karekod veya belge) görüp panelden "Doğrula" der. Belge saklanmaz, yalnızca tarih tutulur. İlanda "Plaka doğrulandı" rozeti görünür.
+- **Kefil.** Yeni taksiciyi davet eden meslektaşı "Tanıyorum" der; belge istenmez. Kefili olmayan taksici devir ilanı alamaz (`VERIFY_REQUIRED=0` bu şartı kapatır). İlk kaydolan kurucu otomatik doğrulanır; yönetimin davet ettiklerini yönetim doğrular.
 - **Devir sebebi zorunlu.** Dört sebep: mola / yemek, acil ihtiyaç, yorgunluk, araç arızası. "Diğer" yoktur. Sebebi yalnızca ilan sahibi ve yönetim görür.
 - **Yolcuya göster kartı.** İlanı veren, devralan taksinin plakasını ve ücret kuralını yolcuya gösterir (şikâyet: ALO 153).
-- **Katip.** Plakasız üyedir. İlan verebilir, ilan alamaz, sıraya giremez.
+- **Katip.** Plakasız üyedir, bir durağa üye olmalıdır. Durak çağrısı önce sırada kafadaki taksiye, 30 sn sonra durağın bütün taksicilerine gider; katip isterse yakındakilere de açar. Katip ilan alamaz, sıraya giremez.
+- **Ücret.** Devreden taksici yolcudan ücret almaz; yolcu yalnızca devralan taksinin taksimetresini öder.
+- **KVKK.** Açık rıza alınmaz; her işleme sözleşme, hukuki yükümlülük, hayati menfaat veya meşru menfaate dayanır (Aydınlatma Metni §5). Konum izni kayıt şartı değildir.
 - **ACİL.** Telefon 112'yi arar, aynı anda yönetime SMS gider.
 - **2 saat hareketsizlik.** Çevrimiçi taksici otomatik çevrimdışı olur.
 - **Yedek.** Sunucuda son 7 gün; haftada bir şifreli mail (`node tools/yedek-ac.js dosya.ttb "şifre"` ile açılır).
 
 ## Yasal metinler
 
-`legal/` klasöründe: Aydınlatma Metni, Kullanım Koşulları, Gizlilik Politikası, Açık Rıza Metni, Hesap Silme, Künye. Metinler değişince `server.js` içindeki `LEGAL_V` artırılır; kullanıcılardan yeniden onay istenir.
+`legal/` klasöründe: Aydınlatma Metni, Kullanım Koşulları, Gizlilik Politikası, Hesap Silme, Künye. Metinler değişince `server.js` içindeki `LEGAL_V` artırılır; kullanıcılardan yeniden onay istenir.
 
 ## Eski sürüm
 
