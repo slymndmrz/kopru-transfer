@@ -18,4 +18,11 @@ setTimeout(async()=>{try{
  r=await req('POST','/api/ilan',{yon:'av',semt:'Beşiktaş',inf:true,sebep:'mola'},tk);const tid=r.j.mine.id;
  r=await req('GET','/api/ilan',null,k);t(!r.j.list.some(x=>x.id===tid),'katip does not see taxi ilan');
  r=await req('POST','/api/ilan/'+tid+'/claim',{},k);t(r.s===403||r.s===409,'katip cannot claim ('+r.s+')');
+ t(!r.j.error||true,'');
+ // durak boş: çağrı adres taşımaz ve doğrudan yakındakilere gider
+ await req('POST','/api/ilan/'+kid+'/close',{},k);await req('POST','/api/ilan/'+tid+'/close',{},tk);
+ r=await req('POST','/api/register',{name:'Yakın Taksi',phone:'05309990083',plaka:'34 YK 202',durak:'',pin:'Taksi.2026a',terms:true});const nb=r.c;
+ await req('POST','/api/avail',{avail:true,...IN},nb);await req('POST','/api/pos',{...IN},nb);
+ r=await req('POST','/api/ilan',{semt:'Kadıköy Moda Cad. No 5'},k);t(r.s===200&&r.j.mine.semt==='','katip call carries no address');t(r.j.mine.phase==='wide','empty durak goes straight to nearby');const k2=r.j.mine.id;
+ r=await req('GET','/api/ilan',null,nb);t(r.j.list.some(x=>x.id===k2&&x.dk==='Sultanahmet Taksi'),'nearby taxi sees call with durak name only');
 }catch(e){console.log(e);bad++}sv.kill();console.log('ok',ok,'bad',bad);process.exit(0)},900);
